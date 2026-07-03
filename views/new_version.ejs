@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Cosmos Messenger — космический чат</title>
+    <style>
+        /* ============================================================
+           ГЛОБАЛЬНЫЕ СБРОСЫ И БАЗОВЫЕ СТИЛИ
+           ============================================================ */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+            background: radial-gradient(circle at 20% 30%, #0c0717, #03010a);
+            height: 100vh;
+            overflow: hidden;
+            color: #edeef2;
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e172b;
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #6f5b9e;
+            border-radius: 8px;
+        }
+
+        input[type="radio"] {
+            display: none;
+        }
+
+        /* ============================================================
+           КОНТЕЙНЕР ПРИЛОЖЕНИЯ
+           ============================================================ */
+        .app-container {
+            display: flex;
+            height: 100vh;
+            padding: 14px;
+            gap: 14px;
+            background: rgba(8, 5, 16, 0.3);
+        }
+
+        /* ============================================================
+           ПАНЕЛЬ ГРУПП (левая колонка с иконками)
+           ============================================================ */
+        .groups-panel {
+            width: 90px;
+            background: rgba(20, 12, 38, 0.75);
+            backdrop-filter: blur(12px);
+            border-radius: 28px;
+            border: 1px solid rgba(120, 90, 170, 0.4);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px 0;
+            gap: 8px;
+            flex-shrink: 0;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+        }
+
+        .app-logo {
+            width: 52px;
+            height: 52px;
+            background: linear-gradient(145deg, #b77dff, #7e4fcf);
+            border-radius: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            cursor: default;
+            box-shadow: 0 8px 20px rgba(123, 75, 210, 0.5);
+            color: white;
+        }
+
+        .group-item {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 8px 0;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border-radius: 16px;
+            background: transparent;
+            position: relative;
+        }
+        .group-item:hover {
+            background: rgba(60, 42, 99, 0.5);
+        }
+
+        .group-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 16px;
+            background: rgba(30, 20, 50, 0.6);
+            border: 1px solid rgba(160, 130, 210, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            color: #b4a2e0;
+        }
+        .group-item:hover .group-icon {
+            background: #3c2a63;
+            border-color: #b591ff;
+            color: #ffffff;
+            transform: translateY(-2px);
+        }
+        .group-icon svg {
+            width: 22px;
+            height: 22px;
+        }
+
+        .group-label {
+            font-size: 10px;
+            font-weight: 500;
+            color: #b4a2e0;
+            text-align: center;
+            letter-spacing: 0.3px;
+        }
+        .group-item:hover .group-label {
+            color: #ffffff;
+        }
+
+        .group-item .badge {
+            position: absolute;
+            top: 2px;
+            right: 12px;
+            background: linear-gradient(135deg, #ff6b8b, #ec3b6b);
+            color: white;
+            font-size: 10px;
+            font-weight: bold;
+            min-width: 18px;
+            height: 18px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 5px;
+            border: 2px solid #120b22;
+            z-index: 2;
+        }
+
+        .groups-divider {
+            width: 36px;
+            height: 1px;
+            background: rgba(110, 80, 160, 0.4);
+            margin: 6px 0;
+            border-radius: 2px;
+        }
+
+        .group-item.add-group .group-icon,
+        .group-item.add-chat .group-icon {
+            border: 1px dashed #8f74c7;
+            background: rgba(50, 35, 80, 0.5);
+            color: #bb9cff;
+        }
+        .group-item.add-group:hover .group-icon,
+        .group-item.add-chat:hover .group-icon {
+            border-color: #cfb2ff;
+            background: rgba(107, 76, 154, 0.5);
+            color: white;
+        }
+
+        /* Активная группа */
+        #group-all:checked ~ .app-container .groups-panel label[for="group-all"] .group-icon,
+        #group-friends:checked ~ .app-container .groups-panel label[for="group-friends"] .group-icon,
+        #group-family:checked ~ .app-container .groups-panel label[for="group-family"] .group-icon,
+        #group-work:checked ~ .app-container .groups-panel label[for="group-work"] .group-icon {
+            background: linear-gradient(145deg, #624bb5, #3f2a7a);
+            border-color: #c7abff;
+            color: white;
+            box-shadow: 0 0 10px rgba(159, 112, 255, 0.5);
+        }
+
+        #group-all:checked ~ .app-container .groups-panel label[for="group-all"] .group-label,
+        #group-friends:checked ~ .app-container .groups-panel label[for="group-friends"] .group-label,
+        #group-family:checked ~ .app-container .groups-panel label[for="group-family"] .group-label,
+        #group-work:checked ~ .app-container .groups-panel label[for="group-work"] .group-label {
+            color: #c7abff;
+            font-weight: 600;
+        }
+
+        /* ============================================================
+           САЙДБАР (СПИСОК КОНТАКТОВ)
+           ============================================================ */
+        .sidebar {
+            width: 320px;
+            background: rgba(18, 11, 32, 0.7);
+            backdrop-filter: blur(20px);
+            border-radius: 32px;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid rgba(120, 90, 170, 0.4);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+        }
+
+        .sidebar-header {
+            padding: 20px 20px 12px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .group-title .brand {
+            background: linear-gradient(120deg, #f0e9ff, #cebbff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            font-size: 20px;
+            font-weight: 700;
+        }
+        .group-title .sub {
+            font-size: 11px;
+            font-weight: 500;
+            color: #aa96da;
+            margin-top: 2px;
+        }
+
+        .chats-count {
+            margin-left: auto;
+            font-size: 13px;
+            font-weight: 500;
+            color: #cdbbf0;
+            background: #2a1e49;
+            padding: 4px 12px;
+            border-radius: 40px;
+        }
+
+        .search-container {
+            padding: 6px 20px 18px;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 12px 18px;
+            background: #130c24;
+            border: 1.5px solid #3e2d62;
+            border-radius: 44px;
+            color: #f3ecff;
+            font-size: 15px;
+            outline: none;
+        }
+        .search-input:focus {
+            border-color: #b287ff;
+            background: #19112e;
+        }
+
+        .chats-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 6px 12px 20px 12px;
+        }
+
+        .chat-item {
+            padding: 12px 12px;
+            margin: 6px 0;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border-radius: 24px;
+        }
+        .chat-item:hover {
+            background: #2b1f49;
+            transform: translateX(4px);
+        }
+
+        .avatar {
+            width: 52px;
+            height: 52px;
+            border-radius: 28px;
+            background: linear-gradient(145deg, #36255b, #1f153b);
+            flex-shrink: 0;
+            position: relative;
+        }
+        .avatar-online::after {
+            content: '';
+            position: absolute;
+            bottom: 3px;
+            right: 3px;
+            width: 14px;
+            height: 14px;
+            background: #44e6b0;
+            border-radius: 50%;
+            border: 2px solid #1a122f;
+        }
+
+        .chat-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .chat-name {
+            font-size: 17px;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .chat-preview {
+            font-size: 14px;
+            color: #b7a4e8;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* ============================================================
+           ОБЛАСТЬ ЧАТА
+           ============================================================ */
+        .chat-area {
+            flex: 1;
+            background: rgba(12, 7, 22, 0.65);
+            backdrop-filter: blur(20px);
+            border-radius: 32px;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid rgba(120, 90, 170, 0.5);
+            min-width: 0;
+        }
+
+        .chat-header {
+            padding: 18px 24px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            border-bottom: 1px solid rgba(160, 130, 210, 0.25);
+            position: relative; /* для позиционирования меню */
+        }
+
+        .chat-header .nav-btn-back {
+            background: rgba(45, 30, 75, 0.7);
+            border: none;
+            color: #e3d5ff;
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 50%;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            width: 38px;
+            height: 38px;
+            text-decoration: none;
+        }
+        .chat-header .nav-btn-back:hover {
+            background: #6a4fbc;
+        }
+
+        .chat-header-avatar {
+            width: 52px;
+            height: 52px;
+            border-radius: 28px;
+            background: linear-gradient(125deg, #7958d1, #4b2d95);
+            flex-shrink: 0;
+        }
+
+        .chat-header-info {
+            flex: 1;
+        }
+
+        .chat-header-name {
+            font-size: 20px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #FFFFFF, #cfbcff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .chat-header-status {
+            font-size: 13px;
+            color: #67e6b9;
+            font-weight: 500;
+        }
+
+        /* --- Новая кнопка с тремя точками и меню --- */
+        .chat-menu-toggle {
+            background: transparent;
+            border: none;
+            color: #b7a4e8;
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+            flex-shrink: 0;
+        }
+        .chat-menu-toggle:hover {
+            background: rgba(60, 42, 99, 0.5);
+            color: #fff;
+        }
+        .chat-menu-toggle svg {
+            width: 24px;
+            height: 24px;
+        }
+
+        .chat-menu-dropdown {
+            position: absolute;
+            top: calc(100% - 8px);
+            right: 16px;
+            background: #1e1535;
+            border-radius: 12px;
+            border: 1px solid #4a3780;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+            padding: 8px 0;
+            min-width: 160px;
+            z-index: 200;
+            display: none;
+            backdrop-filter: blur(8px);
+        }
+        .chat-menu-dropdown.active {
+            display: block;
+        }
+        .chat-menu-dropdown button {
+            background: transparent;
+            border: none;
+            color: #edeef2;
+            padding: 10px 20px;
+            width: 100%;
+            text-align: left;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: background 0.15s;
+            border-radius: 0;
+        }
+        .chat-menu-dropdown button:hover {
+            background: #3c2a63;
+        }
+        .chat-menu-dropdown .delete-btn {
+            color: #ff6b8b;
+        }
+        .chat-menu-dropdown .delete-btn:hover {
+            background: #4a1e2e;
+        }
+        /* --- конец --- */
+
+        .messages-container {
+            flex: 1;
+            padding: 24px 28px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .date-divider {
+            text-align: center;
+            margin: 8px 0 12px;
+        }
+        .date-divider span {
+            background: rgba(60, 45, 105, 0.7);
+            padding: 6px 22px;
+            border-radius: 60px;
+            font-size: 12px;
+            color: #cbbcf5;
+        }
+
+        .message {
+            max-width: 70%;
+            padding: 12px 18px;
+            border-radius: 28px;
+            animation: messageGlow 0.3s ease-out;
+        }
+        @keyframes messageGlow {
+            from {
+                opacity: 0;
+                transform: translateY(12px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.sent {
+            align-self: flex-end;
+            background: linear-gradient(145deg, #6b53b5, #4b3390);
+            border-bottom-right-radius: 8px;
+        }
+
+        .message.received {
+            align-self: flex-start;
+            background: #251e3f;
+            border-bottom-left-radius: 8px;
+            border: 0.5px solid #4e3d7a;
+        }
+
+        .message-text {
+            font-size: 15px;
+            line-height: 1.45;
+        }
+
+        .message-input-container {
+            padding: 18px 24px 24px;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .message-input {
+            flex: 1;
+            padding: 14px 20px;
+            background: #1c122f;
+            border: 1.5px solid #42366b;
+            border-radius: 48px;
+            color: #f5edff;
+            font-size: 15px;
+            outline: none;
+        }
+        .message-input:focus {
+            border-color: #b48aff;
+            background: #21163c;
+        }
+
+        .send-btn {
+            background: linear-gradient(145deg, #6d4fc7, #4f349b);
+            border: none;
+            color: white;
+            cursor: pointer;
+            padding: 12px;
+            border-radius: 50%;
+            width: 52px;
+            height: 52px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .send-btn:hover {
+            background: linear-gradient(145deg, #8369db, #6247ad);
+            transform: scale(1.02);
+        }
+
+        /* ============================================================
+           МОДАЛЬНОЕ ОКНО ДОБАВЛЕНИЯ ЧАТА
+           ============================================================ */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(6px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.25s, visibility 0.25s;
+        }
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal {
+            background: rgba(25, 15, 45, 0.95);
+            backdrop-filter: blur(12px);
+            border-radius: 28px;
+            border: 1px solid rgba(160, 120, 230, 0.5);
+            padding: 28px 24px 20px;
+            width: 90%;
+            max-width: 360px;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+        }
+
+        .modal-header {
+            font-size: 20px;
+            font-weight: 700;
+            color: #e9ddff;
+            margin-bottom: 20px;
+        }
+
+        .modal-input {
+            width: 100%;
+            padding: 14px 18px;
+            background: #130c24;
+            border: 1.5px solid #4a3780;
+            border-radius: 44px;
+            color: #f3ecff;
+            font-size: 15px;
+            outline: none;
+            margin-bottom: 20px;
+        }
+        .modal-input:focus {
+            border-color: #b287ff;
+            background: #19112e;
+        }
+
+        .modal-btn {
+            background: linear-gradient(145deg, #7e5fce, #5a3fa3);
+            border: none;
+            color: white;
+            cursor: pointer;
+            padding: 12px 28px;
+            border-radius: 48px;
+            font-size: 16px;
+            font-weight: 600;
+            letter-spacing: 0.4px;
+            transition: all 0.2s;
+        }
+        .modal-btn:hover {
+            background: linear-gradient(145deg, #9a78e4, #6b4fbb);
+            transform: scale(1.03);
+        }
+
+        /* ============================================================
+           МОБИЛЬНАЯ АДАПТАЦИЯ
+           ============================================================ */
+        @media (max-width: 700px) {
+            .app-container {
+                padding: 0;
+                gap: 0;
+                position: relative;
+            }
+
+            .groups-panel,
+            .sidebar,
+            .chat-area {
+                position: absolute;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                border-radius: 0;
+                border: none;
+            }
+
+            .groups-panel {
+                display: flex !important;
+                z-index: 10;
+                border-radius: 0;
+                width: 75px;
+                padding: 16px 0;
+            }
+
+            .group-icon {
+                width: 40px;
+                height: 40px;
+            }
+            .group-icon svg {
+                width: 20px;
+                height: 20px;
+            }
+            .group-label {
+                font-size: 9px;
+            }
+            .group-item .badge {
+                top: 0;
+                right: 8px;
+                font-size: 9px;
+                min-width: 16px;
+                height: 16px;
+            }
+
+            .sidebar {
+                display: none;
+                z-index: 20;
+                left: 75px;
+                width: calc(100% - 75px);
+                border-radius: 0;
+                background: rgba(15, 8, 28, 0.98);
+            }
+
+            .chat-area {
+                display: none;
+                z-index: 30;
+            }
+
+            body:not(.chat-open) .sidebar {
+                display: flex !important;
+            }
+            body.chat-open .chat-area {
+                display: flex;
+            }
+            body.chat-open .sidebar {
+                display: none;
+            }
+
+            .chat-header .nav-btn-back {
+                display: flex;
+            }
+
+            .message {
+                max-width: 85%;
+            }
+            .chat-header {
+                padding: 14px;
+            }
+
+            /* на мобильных меню должно быть чуть левее */
+            .chat-menu-dropdown {
+                right: 8px;
+            }
+        }
+
+        /* ============================================================
+           ЗАГРУЗОЧНЫЙ ИНДИКАТОР
+           ============================================================ */
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100%;
+            color: #b7a4e8;
+            font-size: 18px;
+        }
+    </style>
+    <script src="/socket.io/socket.io.js"></script>
+</head>
+<body>
+    <!-- ============================================================
+    РАДИОКНОПКИ ГРУПП (для переключения категорий)
+    ============================================================ -->
+    <input type="radio" name="group" id="group-all" checked />
+    <input type="radio" name="group" id="group-friends" />
+    <input type="radio" name="group" id="group-family" />
+    <input type="radio" name="group" id="group-work" />
+
+    <!-- Контейнер для динамических радиокнопок чатов (нужны для мобильной версии) -->
+    <div id="chatRadiosContainer"></div>
+
+    <!-- ============================================================
+    ОСНОВНОЙ КОНТЕЙНЕР
+    ============================================================ -->
+    <div class="app-container">
+
+        <!-- ===== ЛЕВАЯ ПАНЕЛЬ ГРУПП ===== -->
+        <div class="groups-panel">
+            <div class="app-logo">✦</div>
+
+            <!-- Кнопка «Добавить чат» под логотипом -->
+            <div class="group-item add-chat" id="addChatBtn">
+                <div class="group-icon">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+                </div>
+                <span class="group-label">Добавить</span>
+            </div>
+
+            <label for="group-all" class="group-item">
+                <div class="group-icon">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>
+                </div>
+                <span class="group-label">Все</span>
+            </label>
+
+            <div class="groups-divider"></div>
+
+            <label for="group-friends" class="group-item">
+                <div class="group-icon">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+                </div>
+                <span class="group-label">Друзья</span>
+                <span class="badge">3</span>
+            </label>
+
+            <label for="group-family" class="group-item">
+                <div class="group-icon">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3L1 9l4 2.18v6L12 21l7-3.82v-6l2-1.09V17h2V9L12 3z"/></svg>
+                </div>
+                <span class="group-label">Семья</span>
+            </label>
+
+            <label for="group-work" class="group-item">
+                <div class="group-icon">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 6h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2z"/></svg>
+                </div>
+                <span class="group-label">Работа</span>
+                <span class="badge">5</span>
+            </label>
+
+            <div class="groups-divider"></div>
+
+            <div class="group-item add-group">
+                <div class="group-icon">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+                </div>
+                <span class="group-label">Новая</span>
+            </div>
+        </div>
+
+        <!-- ===== САЙДБАР (СПИСОК КОНТАКТОВ) ===== -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <div class="group-title">
+                    <div class="brand">Cosmos</div>
+                    <div class="sub">Custom messenger</div>
+                </div>
+                <span class="chats-count" id="chatsCount">0</span>
+            </div>
+            <div class="search-container">
+                <input type="text" class="search-input" placeholder="Поиск контактов..." id="searchInput" />
+            </div>
+            <div class="chats-list" id="chatsList">
+                <div class="loading">Загрузка чатов...</div>
+            </div>
+        </div>
+
+        <!-- ===== ОБЛАСТЬ ЧАТА ===== -->
+        <div class="chat-area" id="chatArea">
+            <div class="chat-header">
+                <a href="#" class="nav-btn-back" id="backToChatListBtn">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
+                </a>
+                <div class="chat-header-avatar"></div>
+                <div class="chat-header-info">
+                    <div class="chat-header-name" id="chatHeaderName">Имя</div>
+                    <div class="chat-header-status">● В сети</div>
+                </div>
+
+                <!-- ★ НОВАЯ КНОПКА МЕНЮ (три точки) -->
+                <button class="chat-menu-toggle" id="chatMenuToggle" aria-label="Меню чата">
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                        <circle cx="12" cy="5" r="2.5"/>
+                        <circle cx="12" cy="12" r="2.5"/>
+                        <circle cx="12" cy="19" r="2.5"/>
+                    </svg>
+                </button>
+
+                <!-- ★ ВЫПАДАЮЩЕЕ МЕНЮ -->
+                <div class="chat-menu-dropdown" id="chatMenuDropdown">
+                    <button class="delete-btn" id="deleteChatBtn">🗑 Удалить чат</button>
+                </div>
+            </div>
+            <div class="messages-container" id="messagesContainer">
+                <div class="loading">Выберите чат</div>
+            </div>
+            <div class="message-input-container">
+                <input type="text" class="message-input" placeholder="Написать сообщение..." id="messageInput" />
+                <button class="send-btn" id="sendBtn">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно добавления чата -->
+    <div class="modal-overlay" id="addChatModalOverlay">
+        <div class="modal">
+            <div class="modal-header">Добавить чат</div>
+            <input type="text" class="modal-input" placeholder="Логин пользователя" id="modalLoginInput" />
+            <button class="modal-btn" id="modalAddBtn">Добавить</button>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        // ПОДКЛЮЧЕНИЕ К СЕРВЕРУ
+        // ============================================================
+        const socket = io();
+
+        // ============================================================
+        // ДАННЫЕ И СОСТОЯНИЕ
+        // ============================================================
+        let chatList = [];                // массив чатов { id, name, display_name, messages: [{text, author}] }
+        let currentChatId = null;        // id активного чата
+        let currentUser = null;          // идентификатор текущего пользователя
+
+        // ============================================================
+        // DOM-ССЫЛКИ
+        // ============================================================
+        const chatsListEl = document.getElementById('chatsList');
+        const messagesContainer = document.getElementById('messagesContainer');
+        const chatHeaderName = document.getElementById('chatHeaderName');
+        const messageInput = document.getElementById('messageInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const backBtn = document.getElementById('backToChatListBtn');
+        const searchInput = document.getElementById('searchInput');
+        const chatsCountEl = document.getElementById('chatsCount');
+        const chatRadiosContainer = document.getElementById('chatRadiosContainer');
+
+        // ★ Новые DOM-элементы для меню
+        const menuToggle = document.getElementById('chatMenuToggle');
+        const menuDropdown = document.getElementById('chatMenuDropdown');
+        const deleteChatBtn = document.getElementById('deleteChatBtn');
+
+        // ============================================================
+        // ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
+        // ============================================================
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str.replace(/[&<>]/g, m => m === '&' ? '&amp;' : m === '<' ? '&lt;' : '&gt;');
+        }
+
+        function getChat(id) {
+            return chatList.find(c => c.id === id);
+        }
+
+        function getLastMessage(chat) {
+            if (!chat || chat.messages.length === 0) return null;
+            return chat.messages[chat.messages.length - 1];
+        }
+
+        // ============================================================
+        // РЕНДЕРИНГ СПИСКА КОНТАКТОВ
+        // ============================================================
+        function renderChatList(filter = '') {
+            const filterLower = filter.toLowerCase().trim();
+            let count = 0;
+            chatsListEl.innerHTML = '';
+
+            chatList.forEach(chat => {
+                const nameLower = chat.display_name.toLowerCase();
+                if (filterLower && !nameLower.includes(filterLower)) return;
+                count++;
+
+                const last = getLastMessage(chat);
+                const preview = last ? escapeHtml(last.text) : 'Нет сообщений';
+
+                const label = document.createElement('label');
+                label.className = 'chat-item';
+                label.setAttribute('data-chat-id', chat.id);
+
+                const avatar = document.createElement('div');
+                avatar.className = 'avatar avatar-online';
+
+                const info = document.createElement('div');
+                info.className = 'chat-info';
+
+                const nameDiv = document.createElement('div');
+                nameDiv.className = 'chat-name';
+                nameDiv.textContent = chat.display_name;
+
+                const previewDiv = document.createElement('div');
+                previewDiv.className = 'chat-preview';
+                previewDiv.textContent = preview;
+
+                info.appendChild(nameDiv);
+                info.appendChild(previewDiv);
+                label.appendChild(avatar);
+                label.appendChild(info);
+
+                label.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const id = parseInt(this.dataset.chatId);
+                    selectChat(id);
+                });
+
+                chatsListEl.appendChild(label);
+            });
+
+            chatsCountEl.textContent = count;
+        }
+
+        // ============================================================
+        // РЕНДЕРИНГ СООБЩЕНИЙ В ТЕКУЩЕМ ЧАТЕ
+        // ============================================================
+        function renderMessages(chatId) {
+            const chat = getChat(chatId);
+            if (!chat) {
+                messagesContainer.innerHTML = '<div class="loading">Чат не найден</div>';
+                return;
+            }
+
+            chatHeaderName.textContent = chat.display_name;
+
+            messagesContainer.innerHTML = '';
+
+            const divider = document.createElement('div');
+            divider.className = 'date-divider';
+            divider.innerHTML = '<span>Сегодня</span>';
+            messagesContainer.appendChild(divider);
+
+            if (chat.messages.length === 0) {
+                const emptyMsg = document.createElement('div');
+                emptyMsg.className = 'message received';
+                emptyMsg.innerHTML = `<div class="message-text">Нет сообщений. Напишите что‑нибудь!</div>`;
+                messagesContainer.appendChild(emptyMsg);
+            } else {
+                chat.messages.forEach(msg => {
+                    const type = (msg.author === currentUser) ? 'sent' : 'received';
+                    const msgDiv = document.createElement('div');
+                    msgDiv.className = `message ${type}`;
+                    msgDiv.innerHTML = `<div class="message-text">${escapeHtml(msg.text)}</div>`;
+                    messagesContainer.appendChild(msgDiv);
+                });
+            }
+
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        // ============================================================
+        // ВЫБОР ЧАТА
+        // ============================================================
+        function selectChat(chatId) {
+            const chat = getChat(chatId);
+            if (!chat) return;
+
+            currentChatId = chatId;
+
+            const radio = document.getElementById(`chat-${chatId}`);
+            if (radio) radio.checked = true;
+
+            document.body.classList.add('chat-open');
+
+            renderMessages(chatId);
+            renderChatList(searchInput.value);
+
+            // Закрываем меню при смене чата
+            closeMenu();
+        }
+
+        // ============================================================
+        // ОТПРАВКА СООБЩЕНИЯ (ЧЕРЕЗ СОКЕТ)
+        // ============================================================
+        function sendMessage(text) {
+            const chat = getChat(currentChatId);
+            if (!chat) return;
+
+            socket.emit('message', text, chat.name);
+        }
+
+        // ============================================================
+        // ПОЛУЧЕНИЕ СООБЩЕНИЙ ОТ СЕРВЕРА
+        // ============================================================
+        socket.on('message', (msg) => {
+            const chat = getChat(currentChatId);
+            if (!chat) return;
+
+            const msgAuthor = msg.author || 'other';
+            const msgData = {
+                text: msg.text,
+                author: msgAuthor
+            };
+            chat.messages.push(msgData);
+
+            renderMessages(currentChatId);
+            renderChatList(searchInput.value);
+        });
+
+        // ============================================================
+        // ИНИЦИАЛИЗАЦИЯ ПОСЛЕ ЗАГРУЗКИ ДАННЫХ С СЕРВЕРА
+        // ============================================================
+        function initApp(data) {
+            chatList = data.map(item => ({
+                id: item.id,
+                name: item.name,
+                display_name: item.display_name,
+                messages: JSON.parse(item.messages).map(m => ({
+                    text: m.message,
+                    author: m.author
+                }))
+            }));
+
+            chatList.forEach(chat => {
+                const radio = document.createElement('input');
+                radio.type = 'radio';
+                radio.name = 'chat';
+                radio.id = `chat-${chat.id}`;
+                chatRadiosContainer.appendChild(radio);
+            });
+
+            if (chatList.length > 0) {
+                const firstId = chatList[0].id;
+                document.getElementById(`chat-${firstId}`).checked = true;
+                currentChatId = firstId;
+                renderChatList();
+                renderMessages(firstId);
+            } else {
+                chatsListEl.innerHTML = '<div class="loading"><b>404.</b> Не найдены чаты</div>';
+                messagesContainer.innerHTML = '<div class="loading">Нет чатов</div>';
+            }
+        }
+
+        // ============================================================
+        // ОБРАБОТЧИКИ ПОЛЬЗОВАТЕЛЬСКИХ ДЕЙСТВИЙ
+        // ============================================================
+
+        // Поиск
+        searchInput.addEventListener('input', function() {
+            renderChatList(this.value);
+        });
+
+        // Отправка
+        sendBtn.addEventListener('click', function() {
+            const text = messageInput.value.trim();
+            if (!text) return;
+            sendMessage(text);
+            messageInput.value = '';
+        });
+
+        messageInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') sendBtn.click();
+        });
+
+        // Назад
+        backBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            document.body.classList.remove('chat-open');
+            document.querySelectorAll('input[name="chat"]').forEach(r => r.checked = false);
+            closeMenu();
+        });
+
+        // ============================================================
+        // ★ УПРАВЛЕНИЕ МЕНЮ (три точки)
+        // ============================================================
+        function toggleMenu(e) {
+            e.stopPropagation();
+            menuDropdown.classList.toggle('active');
+        }
+
+        function closeMenu() {
+            menuDropdown.classList.remove('active');
+        }
+
+        // Открыть/закрыть по клику на кнопку
+        menuToggle.addEventListener('click', toggleMenu);
+
+        // Закрыть меню при клике вне его и вне кнопки
+        document.addEventListener('click', function(e) {
+            const target = e.target;
+            if (!menuDropdown.contains(target) && target !== menuToggle && !menuToggle.contains(target)) {
+                closeMenu();
+            }
+        });
+
+        // Закрыть по Escape
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') closeMenu();
+        });
+
+        // ============================================================
+        // ★ ОБРАБОТЧИК УДАЛЕНИЯ ЧАТА (сохраняем имя)
+        // ============================================================
+        deleteChatBtn.addEventListener('click', function() {
+            const chat = getChat(currentChatId);
+            if (!chat) return;
+
+            // Сохраняем имя чата в переменную (глобальную)
+            var deletedChatName = chat.name;
+
+            var users = {
+                users: deletedChatName.split("&")
+            }
+
+            socket.emit("delete_chat", users);
+
+            // Закрываем меню
+            closeMenu();
+        });
+
+        // ============================================================
+        // МОДАЛЬНОЕ ОКНО «ДОБАВИТЬ ЧАТ»
+        // ============================================================
+        const addChatBtn = document.getElementById('addChatBtn');
+        const modalOverlay = document.getElementById('addChatModalOverlay');
+        const modalAddBtn = document.getElementById('modalAddBtn');
+        const modalLoginInput = document.getElementById('modalLoginInput');
+
+        addChatBtn.addEventListener('click', () => {
+            modalOverlay.classList.add('active');
+            modalLoginInput.focus();
+        });
+
+        modalOverlay.addEventListener('click', (e) => {
+            if (e.target === modalOverlay) {
+                modalOverlay.classList.remove('active');
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && modalOverlay.classList.contains('active')) {
+                modalOverlay.classList.remove('active');
+            }
+        });
+
+        modalAddBtn.addEventListener('click', () => {
+            const login = modalLoginInput.value.trim();
+
+            socket.emit("check_login", login);
+
+            socket.on("check_login_failed", (err) => {
+                login.textContent = err
+            });
+            socket.on("check_login_success", (bull) => {
+                socket.emit("create_chat", { users: [login, currentUser] });
+            })
+
+            modalOverlay.classList.remove('active');
+        });
+
+        // ============================================================
+        // ЗАГРУЗКА ДАННЫХ С СЕРВЕРА
+        // ============================================================
+        socket.on('loadData', (data) => {
+            if (!data || !Array.isArray(data.chats)) {
+                console.error('Получены некорректные данные:', data);
+                chatsListEl.innerHTML = '<div class="loading">Ошибка загрузки данных</div>';
+                return;
+            }
+            currentUser = data.username;
+            initApp(data.chats);
+        });
+    </script>
+</body>
+</html>

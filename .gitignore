@@ -1,0 +1,41 @@
+# Зависимости (папки с библиотеками)
+node_modules/
+jspm_packages/
+web_modules/
+
+# Логи и отчеты об ошибках
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+.pnpm-debug.log*
+
+# Секретные данные и переменные окружения
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+*.pem
+
+# Папки сборки и компиляции (фронтенд / TypeScript)
+dist/
+build/
+.next/
+.nuxt/
+out/
+.cache/
+
+# Кэш инструментов тестирования и линтеров
+.eslintcache
+.stylelintcache
+.node_repl_history
+.npm
+.yarn-cache/
+.pnpm-store/
+
+# Файлы операционной системы
+.DS_Store
+Thumbs.db
