@@ -1,5 +1,5 @@
 const sqlite3 = require('sqlite3').verbose();
-const db = new sqlite3.Database('C:/Users/User/Desktop/Cosmos/in_progressing+direct/direct chat version/users_chats.db');
+const db = new sqlite3.Database('C:/Users/User/Desktop/Cosmos/MAIN/users_chats.db');
 
 // Не забываем про запятую между tags и chats
 db.run(`CREATE TABLE IF NOT EXISTS privat_chats (
@@ -70,8 +70,14 @@ function add_chat_to_users(name, users) {
     getChats(users[0], (err, row) => {
         var is_here = null
 
+        var nameArr = name.split("&")
+        nameArr.sort()
+
+        var name1 = `${nameArr[0]}&${nameArr[1]}`
+        var name2 = `${nameArr[1]}&${nameArr[0]}`
+
         for (var i = 0; i < row.length; i++) {
-            if (row[i].name == name) {
+            if (row[i].name == name1 || row[i].name == name2) {
                 is_here = true;
             }
         }
@@ -82,8 +88,14 @@ function add_chat_to_users(name, users) {
             getChats(users[1], (err, row) => {
                 var is_here = null
 
+                var nameArr = name.split("&")
+                nameArr.sort()
+
+                var name1 = `${nameArr[0]}&${nameArr[1]}`
+                var name2 = `${nameArr[1]}&${nameArr[0]}`
+
                 for (var i = 0; i < row.length; i++) {
-                    if (row[i].name == name) {
+                    if (row[i].name == name1 || row[i].name == name2) {
                         is_here = true;
                     }
                 }

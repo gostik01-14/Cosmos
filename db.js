@@ -9,12 +9,24 @@ const chat_db = require("./users_chats.js");
     )`);
 
     function create_chat(name) {
-        db.get("SELECT * FROM chats WHERE name = ?", name, (err, row) => {
+        var nameArr = name.split("&")
+        nameArr.sort()
+
+        var name1 = `${nameArr[0]}&${nameArr[1]}`
+        var name2 = `${nameArr[1]}&${nameArr[0]}`
+
+        db.get("SELECT * FROM chats WHERE name = ?", name1, (err, row) => {
             if (!row) {
-                var messages = '[]';
-                const stmt = db.prepare("INSERT INTO chats (name, messages) VALUES (?, ?)");
-                stmt.run(name, messages);
-                stmt.finalize();
+                db.get("SELECT * FROM chats WHERE name = ?", name2, (err, row) => {
+                    if (!row) {
+                        var messages = '[]';
+                        const stmt = db.prepare("INSERT INTO chats (name, messages) VALUES (?, ?)");
+                        stmt.run(name, messages);
+                        stmt.finalize();
+                    } else {
+                        return;
+                    }
+                });
             } else {
                 return;
             }
