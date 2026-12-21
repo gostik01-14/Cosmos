@@ -1,0 +1,39 @@
+<script>
+    (function () {
+        // Показать / скрыть пароль
+        document.querySelectorAll('.toggle-pass').forEach(function (btn) {
+            var input = document.getElementById(btn.getAttribute('aria-controls'));
+            if (!input) return;
+            btn.addEventListener('click', function () {
+                var show = input.type === 'password';
+                input.type = show ? 'text' : 'password';
+                btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+                btn.setAttribute('aria-label', show ? 'Скрыть пароль' : 'Показать пароль');
+            });
+        });
+
+        // Снимаем подсветку ошибки, когда человек начинает исправлять поле
+        document.querySelectorAll('.input.is-invalid').forEach(function (el) {
+            el.addEventListener('input', function () { el.classList.remove('is-invalid'); });
+        });
+
+        // Состояние загрузки кнопки
+        var form = document.querySelector('form[data-auth]');
+        if (!form) return;
+        var submit = form.querySelector('[type="submit"]');
+        form.addEventListener('submit', function () {
+            if (!submit) return;
+            submit.classList.add('is-loading');
+            submit.setAttribute('aria-busy', 'true');
+            setTimeout(function () { submit.disabled = true; }, 0);
+        });
+        // Возврат по кнопке «Назад» не должен оставлять кнопку заблокированной
+        window.addEventListener('pageshow', function (e) {
+            if (e.persisted && submit) {
+                submit.classList.remove('is-loading');
+                submit.removeAttribute('aria-busy');
+                submit.disabled = false;
+            }
+        });
+    })();
+</script>

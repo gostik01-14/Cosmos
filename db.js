@@ -1,126 +1,104 @@
 const sqlite3 = require('sqlite3').verbose();
-const db = new sqlite3.Database('./chat.db');
-const chat_db = require("./users_chats.js");
+const path = require('path');
+const usersChats = require('./users_chats.js');
 
+const db = new sqlite3.Database(process.env.CHAT_DB || path.join(__dirname, 'chat.db'), (err) => {
+    if (err) console.error('Ошибка подключения к chat.db:', err.message);
+});
+
+db.serialize(() => {
     db.run(`CREATE TABLE IF NOT EXISTS chats (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         name TEXT NOT NULL,
         messages TEXT
     )`);
+    db.run(
+        'CREATE UNIQUE INDEX IF NOT EXISTS idx_chats_name ON chats(name)',
+        (e) => e && console.error('Не удалось создать уникальный индекс chats.name (есть дубли?):', e.message)
+    );
+});
 
-    function create_chat(name) {
-        var nameArr = name.split("&")
-        nameArr.sort()
+const run = (sql, params = []) =>
+    new Promise((resolve, reject) =>
+        db.run(sql, params, function (err) {
+            err ? reject(err) : resolve(this);
+        })
+    );
+const get = (sql, params = []) =>
+    new Promise((resolve, reject) => db.get(sql, params, (err, row) => (err ? reject(err) : resolve(row))));
+const all = (sql, params = []) =>
+    new Promise((resolve, reject) => db.all(sql, params, (err, rows) => (err ? reject(err) : resolve(rows))));
 
-        var name1 = `${nameArr[0]}&${nameArr[1]}`
-        var name2 = `${nameArr[1]}&${nameArr[0]}`
+// Создаёт чат (имя всегда каноническое). Старые чаты с обратным порядком имени тоже находятся.
+async function createChat(userA, userB) {
+    const n1 = usersChats.chatName(userA, userB);
+    const n2 = n1.split('&').reverse().join('&');
 
-        db.get("SELECT * FROM chats WHERE name = ?", name1, (err, row) => {
-            if (!row) {
-                db.get("SELECT * FROM chats WHERE name = ?", name2, (err, row) => {
-                    if (!row) {
-                        var messages = '[]';
-                        const stmt = db.prepare("INSERT INTO chats (name, messages) VALUES (?, ?)");
-                        stmt.run(name, messages);
-                        stmt.finalize();
-                    } else {
-                        return;
-                    }
-                });
-            } else {
-                return;
-            }
-        });
-    };
+    const find = () => get('SELECT * FROM chats WHERE name IN (?, ?)', [n1, n2]);
 
-    function send_message(name, message, author) {
-        var obj_message = {
-            author: author,
-            message: message
-        };
-        db.get("SELECT * FROM chats WHERE name = ?", [name], (err, row) => {
-            if (err) {
-                return console.error(err.message);
-            }
+    const existing = await find();
+    if (existing) return existing;
 
-            if (row) {
-                var messages = JSON.parse(row.messages);
-                messages.push(obj_message);
-                var ready_messages = JSON.stringify(messages);
-                const insert = db.prepare("UPDATE chats SET messages = ? WHERE name = ?");
-                insert.run(ready_messages, name);
-                insert.finalize();
-            }
-        });
-    };
+    try {
+        const r = await run('INSERT INTO chats (name, messages) VALUES (?, ?)', [n1, '[]']);
+        return { id: r.lastID, name: n1, messages: '[]' };
+    } catch (err) {
+        // два одновременных создания - второй упёрся в UNIQUE
+        if (err.code === 'SQLITE_CONSTRAINT') return find();
+        throw err;
+    }
+}
 
-    // function allChat(name, callback) {
-    //     var global_chat = null
-    //     db.get("SELECT * FROM chats WHERE name = ?", [name], (err, row) => {
-    //         if (err) {
-    //             return console.error(err.message);
-    //             return callback(err, null);
-    //         }
-    //         if (row) {
-    //             var chat = JSON.parse(row.messages);
-    //             callback(null, chat);
-    //         }
-    //     });
-    // }
+// АТОМАРНО: одно SQL-выражение вместо "прочитать - изменить - записать",
+// поэтому одновременные сообщения не теряются.
+async function sendMessage(name, message, author, ts = Date.now()) {
+    const payload = JSON.stringify({ author, message, ts });
+    const r = await run(
+        `UPDATE chats
+         SET messages = json_insert(COALESCE(NULLIF(messages, ''), '[]'), '$[#]', json(?))
+         WHERE name = ?`,
+        [payload, name]
+    );
+    return r.changes > 0;
+}
 
-    function allDB(username, callback) {
-        chat_db.getChats(username, (err, rows) => {
-            if (err) {
-                console.error(err.message);
-                return callback(err, null);
-            }
+// ИСПРАВЛЕНО: сопоставление по name (а не по индексу), отсутствующие чаты пропускаются, теги добавляются
+async function getChatsForUser(username) {
+    const list = await usersChats.getChats(username);
+    if (list.length === 0) return [];
 
-            // Если массив пуст, можно сразу вернуть пустой результат
-            if (!rows || rows.length === 0) {
-                return callback(null, []);
-            }
+    const names = list.map((c) => c.name);
+    const rows = await all(
+        `SELECT * FROM chats WHERE name IN (${names.map(() => '?').join(',')})`,
+        names
+    );
+    const byName = new Map(rows.map((r) => [r.name, r]));
 
-            // Создаём строку плейсхолдеров: "?, ?, ..."
-            const placeholders = rows.map(() => '?').join(',');
-            const sql = `SELECT * FROM chats WHERE name IN (${placeholders})`;
-
-            const ready_rows = rows.map((obj) => obj.name)
-            console.log(ready_rows)
-
-            const displayRows = rows.map((obj) => obj.display_name)
-            console.log(ready_rows)
-
-            // Передаём весь массив rows как параметры (они подставятся по порядку)
-            db.all(sql, ready_rows, (err, result) => {
-                if (err) {
-                    console.error(err.message);
-                    return callback(err, null);
-                }
-                var newResult = result;
-                for (var i = 0; i < displayRows.length; i++) {
-                    newResult[i].display_name = displayRows[i];
-                }
-                console.log(newResult)
-                callback(null, newResult);
-            });
+    return list
+        .filter((c) => byName.has(c.name))
+        .map((c) => {
+            const r = byName.get(c.name);
+            return {
+                id: r.id,
+                name: r.name,
+                messages: r.messages || '[]',
+                display_name: c.display_name,
+                tags: c.tags,
+            };
         });
 }
 
-    function delete_chat(name) {
-        db.get("SELECT * FROM chats WHERE name = ?", name, (err, row) => {
-            if (!row) {
-                return;
-            } else {
-                const del = db.prepare("DELETE FROM chats WHERE name = ?");
-                del.run(name);
-                del.finalize();
-            }
-        });
-    }
+// Возвращает id удалённого чата или null
+async function deleteChat(name) {
+    const row = await get('SELECT id FROM chats WHERE name = ?', [name]);
+    if (!row) return null;
+    await run('DELETE FROM chats WHERE name = ?', [name]);
+    return row.id;
+}
 
-    module.exports = {
-        create_chat,
-        send_message,
-        allDB,
-        delete_chat
-    }
+module.exports = {
+    createChat,
+    sendMessage,
+    getChatsForUser,
+    deleteChat,
+};
