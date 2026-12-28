@@ -1,0 +1,263 @@
+/* ----- ПАНЕЛЬ ГРУПП ----- */
+.groups-panel {
+    width: 90px;
+    background: rgba(13, 8, 24, 0.75);
+    backdrop-filter: blur(12px);
+    border-radius: 28px;
+    border: 1px solid rgba(89, 67, 126, 0.4);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px 0;
+    gap: 8px;
+    flex-shrink: 0;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+    overflow-y: auto;
+    z-index: 10;
+}
+.app-logo {
+    width: 52px;
+    height: 52px;
+    background: linear-gradient(145deg, #9465ce, #5f3c9d);
+    border-radius: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 8px 20px rgba(93, 57, 159, 0.5);
+    color: #fff;
+    transition: transform 0.2s, box-shadow 0.2s;
+    user-select: none;
+    flex-shrink: 0;
+}
+.app-logo:hover {
+    transform: scale(1.05);
+    box-shadow: 0 8px 30px rgba(93, 57, 159, 0.7);
+}
+.app-logo:active {
+    transform: scale(0.95);
+}
+
+.group-item {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 0;
+    cursor: pointer;
+    transition: background 0.2s;
+    border-radius: 16px;
+    background: transparent;
+    position: relative;
+}
+.group-item:hover {
+    background: rgba(41, 28, 67, 0.5);
+}
+.group-item.active {
+    background: rgba(41, 28, 67, 0.5);
+}
+.group-item.active .group-icon {
+    background: linear-gradient(145deg, #493886, #2b1d54);
+    border-color: #a68fd5;
+    color: #fff;
+    box-shadow: 0 0 10px rgba(127, 90, 204, 0.5);
+}
+.group-item.active .group-label {
+    color: #a68fd5;
+    font-weight: 600;
+}
+
+.group-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 16px;
+    background: rgba(19, 13, 32, 0.6);
+    border: 1px solid rgba(126, 102, 165, 0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    color: #9284b6;
+}
+.group-item:hover .group-icon {
+    background: #291c43;
+    border-color: #9477d1;
+    color: #fff;
+    transform: translateY(-2px);
+}
+.group-icon svg {
+    width: 22px;
+    height: 22px;
+}
+.group-label {
+    font-size: 10px;
+    font-weight: 500;
+    color: #9284b6;
+    text-align: center;
+    letter-spacing: 0.3px;
+}
+.group-item:hover .group-label {
+    color: #fff;
+}
+
+.group-item .badge {
+    position: absolute;
+    top: 2px;
+    right: 12px;
+    background: linear-gradient(135deg, #ff6b8b, #ec3b6b);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    min-width: 18px;
+    height: 18px;
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 5px;
+    border: 2px solid #0b0715;
+    z-index: 2;
+}
+.groups-divider {
+    width: 36px;
+    height: 1px;
+    background: rgba(80, 59, 117, 0.4);
+    margin: 6px 0;
+    border-radius: 2px;
+}
+.group-item.add-chat .group-icon {
+    border: 1px dashed #6f5a9a;
+    background: rgba(33, 23, 53, 0.5);
+    color: #9a81d3;
+}
+.group-item.add-chat:hover .group-icon {
+    border-color: #cfb2ff;
+    background: rgba(78, 55, 112, 0.5);
+    color: #fff;
+}
+
+/* ----- САЙДБАР (СПИСОК ЧАТОВ) ----- */
+.sidebar {
+    width: 320px;
+    background: rgba(11, 7, 20, 0.7);
+    backdrop-filter: blur(20px);
+    border-radius: 32px;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid rgba(89, 67, 126, 0.4);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+    overflow: hidden;
+}
+.sidebar-header {
+    padding: 20px 20px 12px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-shrink: 0;
+}
+.group-title .brand {
+    background: linear-gradient(120deg, #f0e9ff, #cebbff);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    font-size: 20px;
+    font-weight: 700;
+}
+.group-title .sub {
+    font-size: 11px;
+    font-weight: 500;
+    color: #8878af;
+    margin-top: 2px;
+}
+.chats-count {
+    margin-left: auto;
+    font-size: 13px;
+    font-weight: 500;
+    color: #ab9cc8;
+    background: #1c1430;
+    padding: 4px 12px;
+    border-radius: 40px;
+    flex-shrink: 0;
+}
+.search-container {
+    padding: 6px 20px 18px;
+    flex-shrink: 0;
+}
+.search-input {
+    width: 100%;
+    padding: 12px 18px;
+    background: #0c0817;
+    border: 1.5px solid #2a1f42;
+    border-radius: 44px;
+    color: #f3ecff;
+    font-size: 15px;
+    outline: none;
+}
+.search-input:focus {
+    border-color: #916ed0;
+    background: #100b1d;
+}
+
+.chats-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 6px 12px 20px;
+}
+.chat-item {
+    padding: 12px 12px;
+    margin: 6px 0;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    border-radius: 24px;
+}
+.chat-item:hover {
+    background: #1c1430;
+    transform: translateX(4px);
+}
+.chat-item .avatar {
+    width: 52px;
+    height: 52px;
+    border-radius: 28px;
+    background: linear-gradient(145deg, #24193d, #140e26);
+    flex-shrink: 0;
+    position: relative;
+}
+.chat-item .avatar-online::after {
+    content: '';
+    position: absolute;
+    bottom: 3px;
+    right: 3px;
+    width: 14px;
+    height: 14px;
+    background: #44e6b0;
+    border-radius: 50%;
+    border: 2px solid #110b1e;
+}
+.chat-item .chat-info {
+    flex: 1;
+    min-width: 0;
+}
+.chat-item .chat-name {
+    font-size: 17px;
+    font-weight: 600;
+    margin-bottom: 5px;
+}
+.chat-item .chat-preview {
+    font-size: 14px;
+    color: #9686be;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.loading {
+    text-align: center;
+    padding: 30px 10px;
+    color: #5b4b7e;
+}

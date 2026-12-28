@@ -1,0 +1,51 @@
+        <!-- ОБЛАСТЬ ЧАТА -->
+        <div class="chat-area is-empty" id="chatArea">
+            <div class="chat-empty"><span>Выберите, кому хотели написать</span></div>
+
+            <div class="chat-header">
+                <button class="nav-btn-back" id="backToChatListBtn">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
+                </button>
+                <div class="chat-header-avatar"></div>
+                <div class="chat-header-info">
+                    <div class="chat-header-name" id="chatHeaderName">Имя</div>
+                    <div class="chat-header-status offline" id="chatHeaderStatus"><span class="status-dot"></span><span id="chatHeaderStatusText">Не в сети</span></div>
+                </div>
+                <button class="chat-menu-toggle" id="chatMenuToggle" aria-label="Меню чата">
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                        <circle cx="12" cy="5" r="2.5"/>
+                        <circle cx="12" cy="12" r="2.5"/>
+                        <circle cx="12" cy="19" r="2.5"/>
+                    </svg>
+                </button>
+                <div class="chat-menu-dropdown" id="chatMenuDropdown">
+                    <button class="delete-btn" id="deleteChatBtn"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg> Удалить чат</button>
+                </div>
+            </div>
+
+            <div class="messages-container" id="messagesContainer">
+                <div class="loading">Выберите чат</div>
+            </div>
+
+            <div class="select-bar" id="selectBar">
+                <div class="select-bar-count" id="selectBarCount">Выбрано: 0</div>
+                <button type="button" id="selectBarForward"><svg class="i" aria-hidden="true"><use href="#i-forward"/></svg><span>Переслать</span></button>
+                <button type="button" id="selectBarCopy"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg><span>Копировать</span></button>
+                <button type="button" id="selectBarCancel"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg><span>Отмена</span></button>
+            </div>
+
+            <div class="reply-bar" id="replyBar">
+                <div class="reply-bar-body">
+                    <div class="reply-bar-author" id="replyBarAuthor"></div>
+                    <div class="reply-bar-text" id="replyBarText"></div>
+                </div>
+                <button class="reply-bar-close" id="replyBarClose" aria-label="Отменить ответ"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button>
+            </div>
+
+            <div class="message-input-container">
+                <input type="text" class="message-input" placeholder="Написать сообщение..." id="messageInput" />
+                <button class="send-btn" id="sendBtn">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+                </button>
+            </div>
+        </div>

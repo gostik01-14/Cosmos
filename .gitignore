@@ -41,3 +41,11 @@ out/
 Thumbs.db
 
 *.db
+*.db-*
+*.db.*.tmp*
+
+# Локальные настройки и материалы ECC
+/.agents/
+/AGENTS.md
+/AGENT-NOTES.md
+/Paragon_ECC_Materials.md

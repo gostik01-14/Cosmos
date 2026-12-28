@@ -7,17 +7,17 @@ const session = require('express-session');
 const flash = require('connect-flash');
 const bcrypt = require('bcrypt');
 const helmet = require('helmet');
-const rateLimit = require('express-rate-limit');
+const { rateLimit } = require('express-rate-limit');
 const crypto = require('crypto');
 const path = require('path');
 
-const Database = require('./database.js');
-const chatsDb = require('./db.js');
-const usersChats = require('./users_chats.js');
+const Database = require('./database');
 
 const app = express();
 const server = http.createServer(app);
-const io = new Server(server);
+// pingInterval/pingTimeout: обрыв соединения (закрыли ноутбук, пропал интернет) замечаем за ~15 секунд,
+// а не за 45 (значения по умолчанию), поэтому статус «В сети» быстрее становится актуальным.
+const io = new Server(server, { pingInterval: 10000, pingTimeout: 5000 });
 
 const db = new Database();
 const PORT = process.env.PORT || 3000;
@@ -126,6 +126,48 @@ io.use((socket, next) => {
 });
 io.use((socket, next) => sessionMiddleware(socket.request, {}, next));
 
+// ---------- Присутствие (кто сейчас в сети) ----------
+// Пользователь «в сети», пока у него есть хотя бы одно подключённое сокет-соединение (вкладка/устройство).
+const presence = new Map(); // username -> Set(socket.id)
+
+const isOnline = (username) => presence.has(username);
+
+// true, если это первое соединение пользователя (он только что появился в сети)
+function markOnline(username, socketId) {
+    let set = presence.get(username);
+    const first = !set;
+    if (!set) presence.set(username, (set = new Set()));
+    set.add(socketId);
+    return first;
+}
+
+// true, если это было последнее соединение (пользователь вышел из сети)
+function markOffline(username, socketId) {
+    const set = presence.get(username);
+    if (!set) return false;
+    set.delete(socketId);
+    if (set.size > 0) return false;
+    presence.delete(username);
+    return true;
+}
+
+const otherOf = (chatName, me) => db.participants(chatName).find((p) => p !== me);
+
+// Сообщает собеседникам, что статус пользователя изменился.
+// Берём актуальное состояние в момент отправки, поэтому быстрое «вышел - зашёл» (обновление страницы)
+// не оставляет у собеседников неверный статус.
+async function broadcastPresence(username) {
+    try {
+        const chats = db.getChats(username);
+        const peers = new Set(chats.map((c) => otherOf(c.name, username)).filter(Boolean));
+        const payload = { username, online: isOnline(username) };
+        const rooms = [...peers].map(p => `user:${p}`);
+        io.to([...rooms, `watch:${username}`]).emit('presence', payload);
+    } catch (e) {
+        console.error('broadcastPresence:', e);
+    }
+}
+
 function makeLimiter(max, windowMs) {
     let hits = [];
     return () => {
@@ -141,7 +183,11 @@ function makeLimiter(max, windowMs) {
 // Если пользователь вышел или сессия истекла - сокет отключается.
 function guarded(socket, allow, handler) {
     return (...args) => {
-        if (!allow()) return;
+        if (!allow()) {
+            const ack = args.at(-1);
+            if (typeof ack === 'function') ack(null);
+            return;
+        }
         socket.request.session.reload((err) => {
             const user = !err && socket.request.session && socket.request.session.user;
             if (!user) {
@@ -149,7 +195,7 @@ function guarded(socket, allow, handler) {
                 return;
             }
             const me = String(user.username).toLowerCase();
-            Promise.resolve(handler(me, ...args)).catch((e) => console.error('Ошибка обработчика сокета:', e));
+            Promise.resolve().then(() => handler(me, ...args)).catch((e) => console.error('Ошибка обработчика сокета:', e));
         });
     };
 }
@@ -180,20 +226,48 @@ io.on('connection', (socket) => {
     // Личная комната пользователя и комната сессии (для принудительного отключения при выходе)
     socket.join([`user:${me}`, `session:${socket.request.sessionID}`]);
 
+    // Присутствие: первое соединение пользователя - он появился в сети
+    if (markOnline(me, socket.id)) broadcastPresence(me);
+
+    const allowRead = makeLimiter(90, 10000);
+    socket.on('history', guarded(socket, allowRead, (user, request, ack) => {
+        if (typeof ack === 'function') ack(db.history(user, request));
+    }));
+
+    // Only one open profile per tab. Socket.IO drops subscriptions on disconnect.
+    socket.on('peer_profile', guarded(socket, allowRead, (user, login, ack) => {
+        if (socket.data.watching) socket.leave(`watch:${socket.data.watching}`);
+        socket.data.watching = null;
+        if (typeof ack !== 'function') return;
+        const profile = typeof login === 'string' && login !== user && db.publicProfile(login);
+        if (!profile) return ack(null);
+        socket.data.watching = profile.username;
+        socket.join(`watch:${profile.username}`);
+        ack({ ...profile, online: isOnline(profile.username) });
+    }));
+
     // --- Сообщение: автор берётся из сессии, рассылка только участникам чата ---
     socket.on(
         'message',
-        guarded(socket, allow, async (user, msg, chatName) => {
+        guarded(socket, allow, async (user, msg, chatName, replyTo) => {
             if (typeof msg !== 'string' || typeof chatName !== 'string') return;
             const text = msg.trim();
             if (!text || text.length > 4000) return;
-            if (!usersChats.isParticipant(chatName, user)) return;
+            // id сообщения, на которое отвечают (необязательно)
+            const replyToId = typeof replyTo === 'string' && replyTo.length <= 64 ? replyTo : null;
 
-            const ts = Date.now();
-            const ok = await chatsDb.sendMessage(chatName, text, user, ts);
-            if (!ok) return;
+            const saved = db.sendMessage(chatName, text, user, Date.now(), replyToId);
+            if (!saved) return;
 
-            io.to(`chat:${chatName}`).emit('message', { chat: chatName, text, author: user, ts });
+            io.to(`chat:${chatName}`).emit('message', {
+                chat: chatName,
+                id: saved.id,
+                text,
+                author: user,
+                ts: saved.ts,
+                reply: saved.reply || null,
+                forward: null,
+            });
         })
     );
 
@@ -202,7 +276,7 @@ io.on('connection', (socket) => {
         'check_login',
         guarded(socket, allow, async (user, login) => {
             try {
-                const exists = await usersChats.userExists(login);
+                const exists = db.userExists(login);
                 if (exists) socket.emit('check_login_success', true);
                 else socket.emit('check_login_failed', 'Не найден человек с таким логином');
             } catch (e) {
@@ -212,20 +286,84 @@ io.on('connection', (socket) => {
         })
     );
 
+    // --- Пересылка: обе стороны - чаты, где пользователь участник; сообщения уходят по порядку ---
+    socket.on(
+        'forward',
+        guarded(socket, allow, async (user, obj) => {
+            const fail = (m) => socket.emit('forward_error', m);
+            try {
+                if (!obj || typeof obj.from !== 'string' || typeof obj.to !== 'string' || !Array.isArray(obj.ids)) return;
+                if (!db.isParticipant(obj.from, user) || !db.isParticipant(obj.to, user)) {
+                    return fail('Нет доступа к чату');
+                }
+                if (obj.ids.length > 50) return fail('За один раз можно переслать до 50 сообщений');
+                const ids = [...new Set(obj.ids.filter((i) => typeof i === 'string' && i.length <= 64))];
+                if (!ids.length) return;
+
+                const saved = db.forwardMessages(obj.from, obj.to, ids, user);
+                if (!saved.length) return fail('Не удалось переслать: сообщения не найдены');
+
+                socket.emit('forwarded', { from:obj.from, count:saved.length });
+                for (const m of saved) {
+                    io.to(`chat:${obj.to}`).emit('message', {
+                        chat: obj.to,
+                        id: m.id,
+                        text: m.text,
+                        author: m.author,
+                        ts: m.ts,
+                        reply: null,
+                        forward: m.forward,
+                    });
+                }
+            } catch (e) {
+                console.error('forward:', e);
+                fail('Не удалось переслать');
+            }
+        })
+    );
+
+    // --- Рекомендации для окна «Новый чат»: реальные пользователи из БД ---
+    socket.on(
+        'get_recommendations',
+        guarded(socket, allow, async (user, query) => {
+            try {
+                const q = typeof query === 'string' ? query.trim().slice(0, 64) : '';
+                // не показываем себя и тех, с кем чат уже есть
+                const mine = db.getChats(user);
+                const exclude = [user, ...mine.map((c) => otherOf(c.name, user)).filter(Boolean)];
+
+                const rows = await db.getRecommendations({ exclude, query: q, limit: 20 });
+                socket.emit('recommendations', {
+                    query: q,
+                    users: rows.map((r) => ({
+                        name: r.display_name,
+                        login: String(r.username).toLowerCase(),
+                        online: isOnline(String(r.username).toLowerCase()),
+                    })),
+                });
+            } catch (e) {
+                console.error('get_recommendations:', e);
+                socket.emit('recommendations', { query: '', users: [], error: true });
+            }
+        })
+    );
+
     // --- Создание чата: участник "я" берётся из сессии, клиент присылает только логин собеседника ---
     socket.on(
         'create_chat',
-        guarded(socket, allow, async (user, obj) => {
-            const fail = (m) => socket.emit('chat_creation_error', m);
+        guarded(socket, allow, async (user, obj, ack) => {
+            const fail = (m) => {
+                socket.emit('chat_creation_error', m);
+                if (typeof ack === 'function') ack(false);
+            };
             try {
                 const target = String((obj && obj.login) || '').trim().toLowerCase();
                 if (!/^[a-z0-9_]{3,}$/.test(target)) return fail('Некорректный логин');
                 if (target === user) return fail('Нельзя создать чат с самим собой');
-                if (!(await usersChats.userExists(target))) return fail('Не найден человек с таким логином');
+                if (!db.userExists(target)) return fail('Не найден человек с таким логином');
 
-                const chat = await chatsDb.createChat(user, target);
-                const added = await usersChats.addChatToUsers(chat.name, [user, target]);
-                if (!added) return fail('Такой чат уже существует');
+                const chat = db.createChat(user, target);
+                if (!chat) return fail('Такой чат уже существует');
 
                 const room = `chat:${chat.name}`;
                 io.in(`user:${user}`).socketsJoin(room);
@@ -234,12 +372,21 @@ io.on('connection', (socket) => {
                 const base = {
                     id: chat.id,
                     name: chat.name,
-                    messages: chat.messages || '[]',
-                    tags: [usersChats.DEFAULT_TAG],
-                    by: user,
+                    messages: [],
+                    tags: [db.DEFAULT_TAG],
                 };
-                io.to(`user:${user}`).emit('chat_created', { ...base, display_name: target });
-                io.to(`user:${target}`).emit('chat_created', { ...base, display_name: user });
+                io.to(`user:${user}`).emit('chat_created', {
+                    ...base,
+                    initiator: socket.id,
+                    display_name: target,
+                    online: isOnline(target),
+                });
+                io.to(`user:${target}`).emit('chat_created', {
+                    ...base,
+                    display_name: user,
+                    online: isOnline(user),
+                });
+                if (typeof ack === 'function') ack(true);
             } catch (e) {
                 console.error('create_chat:', e);
                 fail('Не удалось создать чат');
@@ -252,10 +399,10 @@ io.on('connection', (socket) => {
         'delete_chat',
         guarded(socket, allow, async (user, obj) => {
             const name = typeof obj === 'string' ? obj : obj && obj.name;
-            if (typeof name !== 'string' || !usersChats.isParticipant(name, user)) return;
+            if (typeof name !== 'string') return;
 
-            const id = await chatsDb.deleteChat(name);
-            await usersChats.deleteChatFromUsers(name, usersChats.participants(name));
+            const id = db.deleteChat(name,user);
+            if (id == null) return;
 
             const room = `chat:${name}`;
             if (id != null) io.in(room).emit('chat_deleted', id);
@@ -271,16 +418,20 @@ io.on('connection', (socket) => {
 
     socket.on('disconnect', () => {
         console.log(`Пользователь ${me} (${socket.id}) отключился`);
+        // последнее соединение закрыто - пользователь вышел из сети
+        if (markOffline(me, socket.id)) broadcastPresence(me);
     });
 
-    // --- Первичная загрузка (странице профиля чаты не нужны) ---
-    if (socket.handshake.query && socket.handshake.query.page === 'profile') return;
+    // --- Первичная загрузка ---
     sendProfile(socket, me); // данные профиля для окна «Мой профиль» в чате
     (async () => {
         try {
-            const [chats, tags] = await Promise.all([chatsDb.getChatsForUser(me), usersChats.getTags(me)]);
+            const chats = db.getChatsForUser(me);
+            const tags = db.getTags(me);
             chats.forEach((c) => socket.join(`chat:${c.name}`));
-            socket.emit('loadData', { chats, username: me });
+            // логины собеседников, которые сейчас в сети
+            const online = [...new Set(chats.map((c) => otherOf(c.name, me)).filter((p) => p && isOnline(p)))];
+            socket.emit('loadData', { chats, username: me, online });
             socket.emit('loadTags', { tags });
         } catch (e) {
             console.error('Ошибка загрузки данных чата:', e);
@@ -290,18 +441,19 @@ io.on('connection', (socket) => {
 
 // ---------- Маршруты аутентификации ----------
 app.get('/', (req, res) => {
-    if (req.session.user) return res.redirect('/profile');
+    if (req.session.user) return res.redirect('/chat');
     res.render('register', { title: 'Регистрация - Neon UI' });
 });
 
 app.get('/register', (req, res) => {
-    if (req.session.user) return res.redirect('/profile');
+    if (req.session.user) return res.redirect('/chat');
     res.render('register', { title: 'Регистрация - Neon UI' });
 });
 
-app.get("/landing", (req, res) => {
-    res.render('landing')
-})
+app.get('/landing', (req, res) => {
+    if (req.session.user) return res.redirect('/chat');
+    res.render('landing');
+});
 
 const str = (v) => (typeof v === 'string' ? v : '');
 
@@ -321,15 +473,7 @@ app.post('/register', registerLimiter, async (req, res) => {
         }
 
         const hash = await bcrypt.hash(password, 12);
-        const result = await db.registerUser({ displayName, username: login, email, passwordHash: hash });
-
-        // Две базы без общей транзакции: при сбое второй записи откатываем первую
-        try {
-            await usersChats.addUser(login);
-        } catch (e) {
-            await db.deleteUser(result.userId).catch(() => {});
-            throw e;
-        }
+        db.registerUser({ displayName, username: login, email, passwordHash: hash });
 
         req.flash('success_msg', 'Регистрация успешна! Теперь войдите.');
         res.redirect('/login');
@@ -341,7 +485,7 @@ app.post('/register', registerLimiter, async (req, res) => {
 });
 
 app.get('/login', (req, res) => {
-    if (req.session.user) return res.redirect('/profile');
+    if (req.session.user) return res.redirect('/chat');
     res.render('login', { title: 'Вход - Neon UI' });
 });
 
@@ -365,7 +509,6 @@ app.post('/login', loginLimiter, async (req, res) => {
         }
 
         await db.updateLastLogin(user.id);
-        await usersChats.addUser(user.username); // идемпотентно: чинит рассинхрон баз
 
         // Новая сессия после входа (защита от session fixation)
         await new Promise((resolve, reject) => req.session.regenerate((e) => (e ? reject(e) : resolve())));
@@ -407,29 +550,8 @@ const toProfileData = (row) => ({
     email: row.email,
 });
 
-app.get('/profile', isAuthenticated, async (req, res, next) => {
-    try {
-        const row = await db.getUserInfo(req.session.user.username);
-        if (!row || !row.is_active) return doLogout(req, res);
-        res.render('profile', { title: 'Профиль', user: toProfileData(row) });
-    } catch (e) {
-        next(e);
-    }
-});
-
 app.get('/chat', isAuthenticated, (req, res) => {
     res.render('new_version', { title: 'Чат', user: req.session.user });
-});
-
-// Список пользователей без email
-app.get('/users', isAuthenticated, async (req, res) => {
-    try {
-        const users = await db.getPublicUsers();
-        res.render('users', { title: 'Пользователи', users });
-    } catch {
-        req.flash('error_msg', 'Ошибка загрузки пользователей');
-        res.redirect('/profile');
-    }
 });
 
 // API проверки для формы регистрации: открыто, но с лимитом запросов

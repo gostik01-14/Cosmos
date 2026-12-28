@@ -1,16 +1,13 @@
-<%# Общая верхняя панель. Использование: include('partials/navbar', { active: 'profile' }) %>
-<% var __active = (typeof active !== 'undefined') ? active : ''; %>
+<%# Общая верхняя панель. Использование: include('partials/navbar', { active: 'chat' }) %>
+<% var __active = (typeof active !== 'undefined') ? active : ''; if (__active === 'profile') __active = 'chat'; %>
 <header class="topbar">
-    <a class="brand" href="/profile" aria-label="Cosmos — главная">
+    <a class="brand" href="/chat" aria-label="Cosmos — главная">
         <span class="logo"><svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg></span>
         <span class="brand-name">Cosmos</span>
     </a>
     <nav class="topnav" aria-label="Основная навигация">
-        <a href="/profile" class="<%= __active === 'profile' ? 'is-active' : '' %>" <%- __active === 'profile' ? 'aria-current="page"' : '' %>>
-            <svg class="i" aria-hidden="true"><use href="#i-user"/></svg><span>Профиль</span>
-        </a>
-        <a href="/users" class="<%= __active === 'users' ? 'is-active' : '' %>" <%- __active === 'users' ? 'aria-current="page"' : '' %>>
-            <svg class="i" aria-hidden="true"><use href="#i-users"/></svg><span>Пользователи</span>
+        <a href="/chat" class="<%= __active === 'chat' ? 'is-active' : '' %>" <%- __active === 'chat' ? 'aria-current="page"' : '' %>>
+            <svg class="i" aria-hidden="true"><use href="#i-chat"/></svg><span>Чат</span>
         </a>
     </nav>
     <a href="/logout" class="btn btn-danger btn-sm" aria-label="Выйти">

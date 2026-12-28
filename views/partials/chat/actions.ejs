@@ -1,0 +1,27 @@
+    <!-- ===== МЕНЮ СООБЩЕНИЯ (ПКМ) ===== -->
+    <div class="msg-context" id="msgContext" role="menu">
+        <div class="msg-context-head" id="msgContextHead"></div>
+        <button type="button" data-act="reply" id="ctxReply" role="menuitem"><svg class="i" aria-hidden="true"><use href="#i-reply"/></svg><span>Ответить</span></button>
+        <button type="button" data-act="forward" role="menuitem"><svg class="i" aria-hidden="true"><use href="#i-forward"/></svg><span>Переслать</span></button>
+        <button type="button" data-act="copy" role="menuitem"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg><span>Копировать</span></button>
+        <button type="button" data-act="select" role="menuitem"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg><span id="ctxSelectLabel">Выделить</span></button>
+    </div>
+
+    <!-- ===== ОКНО ПЕРЕСЫЛКИ ===== -->
+    <div class="create-chat-overlay" id="forwardOverlay">
+        <div class="create-chat-card">
+            <button class="create-chat-close" id="forwardCloseBtn" aria-label="Закрыть"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button>
+            <div class="create-chat-title"><svg class="i" aria-hidden="true"><use href="#i-forward"/></svg><span id="forwardTitle">Переслать</span></div>
+            <div class="create-chat-search-row">
+                <input type="text" class="create-chat-search" placeholder="Поиск чата..." id="forwardSearch" />
+            </div>
+            <div class="create-chat-divider"></div>
+            <div class="create-chat-users" id="forwardList"></div>
+        </div>
+    </div>
+
+    <!-- ===== TOAST ===== -->
+    <div class="create-chat-toast" id="toastMessage">
+        <span class="toast-icon"><svg class="i" aria-hidden="true"><use href="#i-check-circle"/></svg></span>
+        <span id="toastText">Чат создан!</span>
+    </div>
