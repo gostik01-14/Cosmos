@@ -5,7 +5,7 @@ function renderSettingsAccount() {
     const name = state.profile?.displayName || login || 'Космический странник';
     $('#settingsName').textContent = name;
     $('#settingsLogin').textContent = login ? '@' + login : '';
-    $('#settingsAvatar').textContent = initials(name);
+    avatars.bind($('#settingsAvatar'),login,name);
 }
 
 function showSettingsThemes(show) {

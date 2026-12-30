@@ -12,7 +12,7 @@ function openPeer(login) {
     if (!login || login === state.currentUser) return;
     peerDialog.dataset.login = login;
     $('#peerName').textContent = 'Загрузка…';
-    $('#peerAvatar').textContent = '';
+    avatars.bind($('#peerAvatar'),'','','view');
     $('#peerLogin').textContent = '—';
     $('#peerLogin').disabled = true;
     $('#peerDate').textContent = '—';
@@ -27,7 +27,7 @@ function openPeer(login) {
             return;
         }
         $('#peerName').textContent = data.name;
-        $('#peerAvatar').textContent = initials(data.name || data.username);
+        avatars.bind($('#peerAvatar'),data.username,data.name || data.username,'view');
         $('#peerLogin').textContent = '@' + data.username;
         $('#peerLogin').disabled = false;
         peerStatus(data.online);

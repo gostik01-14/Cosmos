@@ -50,3 +50,5 @@ Thumbs.db
 /AGENT-NOTES.md
 /Paragon_ECC_Materials.md
 *.db.v1-*.bak
+*.db.v2-*.bak
+/uploads/

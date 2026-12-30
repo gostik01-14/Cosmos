@@ -1,0 +1,88 @@
+.avatar-photo {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+    pointer-events: none;
+}
+.avatar:not(.group-avatar), .chat-header-avatar:not(.group-avatar), .modal-avatar, .member-photo {
+    display: grid;
+    place-items: center;
+    color: #e3d6ff;
+    font-weight: 600;
+}
+[data-avatar], #groupDialog button.group-avatar { padding: 0; }
+.member-photo {
+    display: inline-grid;
+    width: 34px;
+    height: 34px;
+    flex: none;
+    font-size: 13px;
+    vertical-align: middle;
+    border-radius: 50%;
+    margin-right: 6px;
+    background: color-mix(in srgb, currentColor 16%, #171127);
+}
+.profile-avatar { color: #fff; }
+[data-manage] { position: relative; }
+[data-manage]:enabled { cursor: pointer; }
+#groupDialog button.group-avatar:disabled { opacity: 1; }
+[data-manage="edit"]::after {
+    content: "";
+    position: absolute;
+    bottom: 1%;
+    right: 1%;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 2px solid #191524;
+    background: #7246d5 center / 19px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='white' stroke-width='2' fill='none'%3E%3Cpath d='M2 7h5l2-3h6l2 3h5v13H2z'/%3E%3Ccircle cx='12' cy='13' r='4'/%3E%3C/svg%3E");
+}
+[data-manage="edit"]:hover::after { background-color: #9367f9; }
+#avatarDialog {
+    margin: auto;
+    width: min(390px,94vw);
+    max-height: 92dvh;
+    padding: 22px;
+    border: 1px solid #463757;
+    border-radius: 24px;
+    background: #191524;
+    color: #f7f4ff;
+    text-align: center;
+    overscroll-behavior: contain;
+}
+#avatarDialog::backdrop { background: #070412bf; backdrop-filter: blur(6px); }
+#avatarDialog h2 { font-size: 20px; margin-bottom: 18px; }
+#avatarDialog p:not(:empty) { color: #ffb3c5; margin-bottom: 12px; }
+#avatarDialog:has(img) { width: min(558px,95vw); }
+#avatarDialog img { width: 100%; max-height: 68dvh; object-fit: contain; border-radius: 16px; }
+#avatarDialog canvas {
+    width: min(100%,48dvh);
+    border-radius: 50%;
+    background: #100e1a;
+    touch-action: none;
+    cursor: grab;
+}
+#avatarDialog canvas:active { cursor: grabbing; }
+#avatarDialog input[type="range"] { width: 90%; height: 36px; accent-color: #a582f7; margin-top: 12px; }
+#avatarDialog button {
+    display: block;
+    width: 100%;
+    padding: 13px;
+    margin-top: 10px;
+    border: none;
+    border-radius: 14px;
+    background: #302544;
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
+}
+#avatarDialog .primary { background: #7246d5; }
+#avatarDialog .danger { color: #ff9db2; }
+#avatarDialog button:hover { filter: brightness(1.2); }
+#avatarDialog button:disabled { opacity: .6; }
+@media (prefers-reduced-motion: no-preference) {
+    #avatarDialog[open] { animation: avatarIn .18s ease-out; }
+    @keyframes avatarIn { from { opacity: 0; transform: scale(.96); } }
+}

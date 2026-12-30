@@ -47,7 +47,7 @@ const groupUI = (() => {
         dialog.append(el);
         return el;
     }
-    function submit(chat, action, data={}) {
+    function submit(chat, action, data={}, photo) {
         if (pending) return;
         const status = notice;
         const error = text => {
@@ -65,15 +65,22 @@ const groupUI = (() => {
                 close();
                 setGroup('Все');
                 selectChat(result.id);
+                if (photo) avatars.upload(result.name,photo).catch(() =>
+                    showToast('Группа создана. Загрузите фото повторно в настройках группы.','error'));
             } else if (action === 'edit' && dialog.open && status === notice && getChat(chat.id)) {
                 open(getChat(chat.id));
             }
         });
     }
-    function avatar(el,chat) {
+    function avatar(el,chat,manage) {
         el.classList.add('group-avatar');
         el.style.setProperty('--group-color',colorFor(chat.name));
-        el.textContent = chat.display_name.split(/\s+/).slice(0,2).map(s => [...s][0]).join('').toUpperCase();
+        avatars.bind(el,chat.name,chat.display_name,manage);
+    }
+    function portrait(login,name) {
+        const el = node('span',null,'member-photo');
+        el.style.color = colorFor(login);
+        return avatars.bind(el,login,name);
     }
     function identity(el,m) {
         el.append(node('strong',m.name));
@@ -121,6 +128,7 @@ const groupUI = (() => {
                 if (selected.has(row.username)) continue;
                 const item = button(`＋ ${row.display_name}  @${row.username}`,() => { selected.add(row.username); draw(); });
                 item.disabled = base + selected.size >= 200;
+                item.prepend(portrait(row.username,row.display_name));
                 list.append(item);
             }
             if (!list.childElementCount) list.append(node('p','Нет других пользователей'));
@@ -146,21 +154,43 @@ const groupUI = (() => {
     function details(chat,selected,draft={}) {
         screen(chat,chat ? 'Настройки группы' : 'Оформление группы',() => {
             if (chat) open(getChat(chat.id));
-            else picker(null,selected,{label:label.value,description:desc.value});
+            else picker(null,selected,{...draft,label:label.value,description:desc.value});
         });
         editingDetails = true;
+        if (chat) {
+            const pic = node('button');
+            avatar(pic,chat,policy.can(me(chat),'edit') ? 'edit' : 'view');
+            dialog.append(pic);
+        } else {
+            const pic = button('',() => avatars.menu(null,true,draft.photo,preview),'group-avatar');
+            pic.dataset.manage = 'edit';
+            pic.setAttribute('aria-label','Фотография группы');
+            function preview(photo) {
+                draft.photo = photo;
+                pic.textContent = '+';
+                if (photo) {
+                    const img = new Image();
+                    img.className = 'avatar-photo';
+                    img.src = photo.preview;
+                    img.alt = '';
+                    pic.replaceChildren(img);
+                }
+            }
+            preview(draft.photo);
+            dialog.append(pic);
+        }
         const label = field('Название · 1–60 символов',draft.label ?? chat?.display_name,{caption:true});
         const desc = field('Описание · до 500 символов',draft.description ?? chat?.group.description,{multiline:true,caption:true});
         const original = chat ? {label:label.value,description:desc.value} : undefined;
         dialog.append(button(chat ? 'Сохранить' : 'Создать группу',() => {
-            submit(chat,chat ? 'edit' : 'create',{original,label:label.value,description:desc.value,users:selected && [...selected]});
+            submit(chat,chat ? 'edit' : 'create',{original,label:label.value,description:desc.value,users:selected && [...selected]},draft.photo);
         },'primary'));
         label.focus();
     }
     function open(chat) {
         screen(chat,'О группе');
-        const pic = node('div');
-        avatar(pic,chat);
+        const pic = node('button');
+        avatar(pic,chat,policy.can(me(chat),'edit') ? 'edit' : 'view');
         const {members,description} = chat.group;
         const actor = me(chat);
         dialog.append(pic,node('h3',chat.display_name));
@@ -176,6 +206,7 @@ const groupUI = (() => {
             for (const m of members) {
                 if (!`${m.name} @${m.login} ${policy.title(m)}`.toLowerCase().includes(search.value.trim().toLowerCase())) continue;
                 const row = button('',() => memberPage(chat,m),'member');
+                row.append(portrait(m.login,m.name));
                 identity(row,m);
                 row.append(node('small','@'+m.login));
                 list.append(row);
@@ -194,6 +225,7 @@ const groupUI = (() => {
     function memberPage(chat,m) {
         screen(chat,'Участник',() => open(chat));
         const head = node('div',null,'member');
+        head.append(portrait(m.login,m.name));
         identity(head,m);
         dialog.append(head,node('p',`@${m.login} · ${policy.roles[m.role]}`));
         const actor = me(chat);

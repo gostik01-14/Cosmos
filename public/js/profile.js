@@ -68,7 +68,8 @@ function renderProfile(p) {
     const name = p.displayName || p.username || 'Космический странник';
     dom.modalUsername.textContent = name;
     dom.profileName.textContent = name;
-    $('#profileAvatar').textContent = initials(name);
+    avatars.bind($('#profileAvatar'),p.username,name,'edit');
+    avatars.bind($('.modal-avatar'),p.username,name);
     $('#profileDate').textContent = registrationDate(p.created);
     dom.profileUsername.textContent = p.username ? '@' + p.username : '—';
     dom.profileEmail.textContent = p.email || '—';

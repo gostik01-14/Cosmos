@@ -200,6 +200,10 @@ function renderForwardList() {
                 <div class="user-info"><div class="user-name">${escapeHtml(name)}</div>${detail}</div>
             </div>`;
     }).join('');
+    dom.forwardList.querySelectorAll('.user-avatar').forEach((el,i) => {
+        const chat = list[i];
+        avatars.bind(el,chat.group ? chat.name : peerLogin(chat),chat.display_name);
+    });
 }
 
 function openForward(msgs) {

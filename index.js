@@ -112,6 +112,7 @@ const isAuthenticated = (req, res, next) => {
 };
 
 // ---------- Socket.IO ----------
+const avatars = require('./avatars').install(app,db,io,rateLimit({windowMs:60000,limit:20}));
 // Защита от подключения со стороннего сайта
 io.use((socket, next) => {
     const origin = socket.handshake.headers.origin;
@@ -230,6 +231,7 @@ io.on('connection', (socket) => {
     if (markOnline(me, socket.id)) broadcastPresence(me);
 
     const allowRead = makeLimiter(90, 10000);
+    socket.on('avatar_watch', guarded(socket, allowRead, (_,keys,ack) => avatars.watch(socket,keys,ack)));
     socket.on('group_search', guarded(socket, allowRead, (user, request, ack) => {
         if (typeof ack !== 'function' || typeof request?.query !== 'string') return;
         let exclude = [user];
@@ -249,6 +251,7 @@ io.on('connection', (socket) => {
             const {name,id,removed,deleted} = result;
             const room = `chat:${name}`;
             if (deleted) {
+                void avatars.remove(name,result.avatar);
                 io.to(room).emit('chat_deleted',id);
                 io.in(room).socketsLeave(room);
             } else {
@@ -261,7 +264,7 @@ io.on('connection', (socket) => {
                 }
                 io.to(room).emit('group_update',{...result,tags:[db.DEFAULT_TAG]});
             }
-            ack({id});
+            ack({id,name});
         } catch (err) {
             if (!err.expose) console.error('group_action:',err);
             ack({error:err.expose ? err.message : 'Не удалось изменить группу'});

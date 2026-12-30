@@ -86,6 +86,8 @@ function renderUserList() {
         `;
     }).join('');
 
+    container.querySelectorAll('.user-avatar').forEach((el,i) =>
+        avatars.bind(el,users[i].login,users[i].name || users[i].login));
     container.querySelectorAll('.user-add-btn').forEach(btn => {
         btn.addEventListener('click', function(e) {
             e.stopPropagation();

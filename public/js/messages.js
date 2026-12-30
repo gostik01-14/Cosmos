@@ -4,7 +4,7 @@ function messageAvatar(chat, login) {
     const avatar = document.createElement('button');
     avatar.type = 'button';
     avatar.className = 'message-avatar';
-    avatar.textContent = initials(name);
+    avatars.bind(avatar,login,name);
     avatar.style.color = colorFor(login);
     avatar.setAttribute('aria-label', self ? 'Мой профиль' : `Профиль ${name}`);
     avatar.addEventListener('click', () => {

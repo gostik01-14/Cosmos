@@ -93,6 +93,7 @@ function renderChatList() {
         });
         avatar.className = 'avatar' + (isPeerOnline(chat) ? ' avatar-online' : '');
         if (chat.group) groupUI.avatar(avatar,chat);
+        else avatars.bind(avatar,peerLogin(chat),chat.display_name);
 
         const info = document.createElement('div');
         info.className = 'chat-info';

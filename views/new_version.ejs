@@ -18,6 +18,7 @@
     <link rel="stylesheet" href="/css/groups.css">
     <link rel="stylesheet" href="/css/settings.css">
     <link rel="stylesheet" href="/css/motion.css">
+    <link rel="stylesheet" href="/css/avatars.css">
 
     <!-- Socket.IO -->
     <script src="/socket.io/socket.io.js">
@@ -42,8 +43,15 @@
     <%- include('partials/chat/create-chat') %>
     <%- include('partials/chat/actions') %>
     <%- include('partials/chat/peer') %>
+    <dialog id="avatarDialog" aria-labelledby="avatarTitle">
+        <h2 id="avatarTitle">Фотография</h2>
+        <p role="alert"></p>
+        <div id="avatarActions"></div>
+        <button type="button" id="avatarCancel">Закрыть</button>
+    </dialog>
     <script src="/js/chat.js"></script>
     <script src="/js/utils.js"></script>
+    <script src="/js/avatars.js"></script>
     <script src="/js/sidebar.js"></script>
     <script src="/js/messages.js"></script>
     <script src="/js/history.js"></script>

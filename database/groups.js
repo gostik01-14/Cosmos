@@ -12,7 +12,7 @@ function field(value, max, required=false) {
 }
 
 function groupInfo(name) {
-    const group = this.db.prepare(`SELECT id,name,group_name AS label,description FROM chats
+    const group = this.db.prepare(`SELECT id,name,group_name AS label,description,avatar FROM chats
         WHERE name=? AND group_name IS NOT NULL`).get(name);
     if (!group) return null;
     group.members = this.db.prepare(`SELECT u.username login,u.display_name AS name,m.role,m.title,m.can_add,p.rights
@@ -179,7 +179,7 @@ function groupAction(login, input) {
         case 'delete':
             check(input.confirm === true);
             db.prepare('DELETE FROM chats WHERE id=?').run(id);
-            return {id,name,deleted:true};
+            return {id,name,deleted:true,avatar:group.avatar};
         default: check(false);
         }
         const latest = db.prepare('SELECT max(id) AS mid FROM messages WHERE chat_id=?').get(id).mid;

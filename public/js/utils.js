@@ -39,7 +39,7 @@ function updateHeaderStatus() {
     const chat = getChat(state.currentChatId);
     const avatar = $('.chat-header-avatar');
     avatar.classList.toggle('group-avatar',!!chat?.group);
-    avatar.textContent = '';
+    if (!chat?.group) avatars.bind(avatar,peerLogin(chat),chat?.display_name);
     dom.chatHeaderStatus.querySelector('.status-dot').hidden = !!chat?.group;
     if (chat?.group) {
         groupUI.avatar(avatar,chat);
