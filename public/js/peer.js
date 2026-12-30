@@ -13,8 +13,9 @@ function openPeer(login) {
     peerDialog.dataset.login = login;
     $('#peerName').textContent = 'Загрузка…';
     $('#peerAvatar').textContent = '';
-    $('#peerLogin').textContent = '';
-    $('#peerDate').textContent = '';
+    $('#peerLogin').textContent = '—';
+    $('#peerLogin').disabled = true;
+    $('#peerDate').textContent = '—';
     peerNote.textContent = '';
     peerStatus(null);
     startPeer.disabled = true;
@@ -26,13 +27,11 @@ function openPeer(login) {
             return;
         }
         $('#peerName').textContent = data.name;
-        $('#peerAvatar').textContent = data.name.charAt(0).toUpperCase();
-        $('#peerAvatar').style.color = colorFor(login);
+        $('#peerAvatar').textContent = initials(data.name || data.username);
         $('#peerLogin').textContent = '@' + data.username;
+        $('#peerLogin').disabled = false;
         peerStatus(data.online);
-        const date = new Date(String(data.created).replace(/^(\d{4}-\d\d-\d\d) (.*)$/,'$1T$2Z'));
-        $('#peerDate').textContent = Number.isNaN(date.getTime()) ? '' :
-            'В Cosmos с ' + date.toLocaleDateString('ru-RU',{ dateStyle:'long' });
+        $('#peerDate').textContent = registrationDate(data.created);
         startPeer.disabled = false;
         startPeer.textContent = existingPeerChat(login) ? 'Перейти в чат' : 'Начать общение';
     });

@@ -119,6 +119,10 @@
 }
 
 .messages-container {
+    --avatar-size: 40px;
+    --avatar-space: calc(var(--avatar-size) + 9px);
+    background: url('/images/space-icons/pattern.svg') center / 670px auto,
+        radial-gradient(ellipse at top left, #21133c, #100b20 65%, #130d27);
     flex: 1;
     padding: 24px 28px;
     overflow-y: auto;
@@ -138,11 +142,27 @@
     color: #cbbcf5;
 }
 .message {
+    position: relative;
+    overflow-wrap: anywhere;
     max-width: 70%;
     padding: 12px 18px;
     border-radius: 28px;
     animation: msgIn 0.3s ease-out;
 }
+.message-avatar {
+    position: absolute;
+    bottom: 0;
+    width: var(--avatar-size);
+    height: var(--avatar-size);
+    border-radius: 50%;
+    border: 1px solid #ffffff14;
+    background: color-mix(in srgb, currentColor 16%, #171127);
+    font: 600 14px system-ui, sans-serif;
+    cursor: pointer;
+}
+.message-avatar:hover { border-color: currentColor; }
+.sent .message-avatar { left: calc(100% + 9px); }
+.received .message-avatar { right: calc(100% + 9px); }
 @keyframes msgIn {
     from {
         opacity: 0;
@@ -154,11 +174,13 @@
     }
 }
 .message.sent {
+    margin-right: var(--avatar-space);
     align-self: flex-end;
     background: linear-gradient(145deg, #503e87, #352466);
     border-bottom-right-radius: 8px;
 }
 .message.received {
+    margin-left: var(--avatar-space);
     align-self: flex-start;
     background: #181429;
     border-bottom-left-radius: 8px;

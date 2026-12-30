@@ -586,6 +586,7 @@ const toProfileData = (row) => ({
     displayName: row.display_name,
     username: String(row.username).toLowerCase(),
     email: row.email,
+    created: row.created_at,
 });
 
 app.get('/chat', isAuthenticated, (req, res) => {

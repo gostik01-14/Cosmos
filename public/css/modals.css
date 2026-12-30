@@ -208,21 +208,24 @@
     background: rgba(11, 6, 21, 0.96);
     backdrop-filter: blur(24px);
     border-radius: 40px;
-    padding: 40px 36px 32px;
-    width: 480px;
-    max-width: 94vw;
-    max-height: 85vh;
+    padding: 56px 40px 38px;
+    width: 580px;
+    max-width: 96vw;
+    max-height: 92dvh;
+    overflow-wrap: anywhere;
     border: 1px solid rgba(108, 85, 154, 0.4);
     box-shadow: 0 30px 60px rgba(0, 0, 0, 0.8), 0 0 80px rgba(74, 45, 149, 0.15);
-    transform: scale(0.92);
-    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s;
-    opacity: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
     text-align: center;
     position: relative;
     overflow-y: auto;
+}
+:where(.profile-overlay) .profile-card {
+    transform: translateY(14px) scale(.97);
+    transition: transform .26s cubic-bezier(.2,.75,.25,1), opacity .2s;
+    opacity: 0;
 }
 .profile-overlay.open .profile-card {
     transform: scale(1);
@@ -232,9 +235,11 @@
     position: absolute;
     top: 16px;
     right: 20px;
-    background: none;
+    background: #211737;
+    width: 42px;
+    height: 42px;
     border: none;
-    color: #6e5e8d;
+    color: #d3c6ee;
     font-size: 28px;
     cursor: pointer;
     transition: color 0.2s, transform 0.2s;
@@ -247,8 +252,12 @@
     transform: rotate(90deg);
 }
 .profile-avatar {
-    width: 96px;
-    height: 96px;
+    display: grid;
+    place-items: center;
+    width: 132px;
+    height: 132px;
+    font-size: 44px;
+    font-weight: 600;
     border-radius: 50%;
     background: linear-gradient(145deg, #5c439f, #352069);
     border: 3px solid rgba(147, 114, 208, 0.5);
@@ -257,7 +266,7 @@
     flex-shrink: 0;
 }
 .profile-name {
-    font-size: 24px;
+    font-size: 30px;
     font-weight: 700;
     background: linear-gradient(135deg, #fff, #cfbcff);
     -webkit-background-clip: text;
@@ -266,26 +275,26 @@
     margin-bottom: 4px;
 }
 .profile-status {
-    font-size: 14px;
+    font-size: 16px;
     color: #67e6b9;
     font-weight: 500;
-    margin-bottom: 24px;
+    margin-bottom: 18px;
 }
 .profile-field {
     width: 100%;
-    padding: 12px 0;
-    border-bottom: 1px solid rgba(89, 67, 126, 0.15);
+    padding: 20px;
+    margin-top: 12px;
+    background: #241938;
+    border-radius: 18px;
     display: flex;
     justify-content: space-between;
     align-items: center;
     font-size: 16px;
     gap: 12px;
 }
-.profile-field:last-of-type {
-    border-bottom: none;
-}
 .profile-field .label {
-    color: #79699e;
+    color: #c0afd9;
+    font-size: 14px;
     font-weight: 400;
     flex-shrink: 0;
 }
@@ -313,7 +322,7 @@
     color: #d4c8f5;
 }
 .profile-username .value {
-    color: #9271d0;
+    color: #cbb4ff;
 }
 
 /* ----- ОКНО СОЗДАНИЯ ЧАТА ----- */
@@ -349,8 +358,8 @@
     max-height: 85vh;
     border: 1px solid rgba(108, 85, 154, 0.4);
     box-shadow: 0 30px 60px rgba(0, 0, 0, 0.8), 0 0 80px rgba(74, 45, 149, 0.15);
-    transform: scale(0.92);
-    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s;
+    transform: translateY(14px) scale(.97);
+    transition: transform .26s cubic-bezier(.2,.75,.25,1), opacity .2s;
     opacity: 0;
     display: flex;
     flex-direction: column;

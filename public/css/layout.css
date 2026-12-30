@@ -131,7 +131,11 @@ body { background: #09050f; height: 100vh; height: 100dvh; }
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
 }
-.modal-card, .profile-card, .create-chat-card, .chat-menu-dropdown {
+.profile-card {
+    background: url('/images/space-icons/pattern.svg') center top / 480px auto no-repeat,
+        radial-gradient(ellipse at top, #362255, #161024 70%);
+}
+.modal-card, .create-chat-card, .chat-menu-dropdown {
     background: #120b22;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;

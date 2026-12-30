@@ -1,4 +1,4 @@
-.peer-link, #peerDialog button, .page-status {
+.peer-link, #peerStart, .page-status {
     font: inherit;
     background: none;
     border: 0;
@@ -13,35 +13,24 @@ button.msg-forward:hover { text-decoration: underline; }
 .user-name.peer-link:hover, .chat-header-info:hover .chat-header-name { text-decoration: underline; }
 #peerDialog {
     margin: auto;
-    width: min(380px, 92vw);
-    max-height: 92dvh;
-    border: 1px solid #44355c;
-    border-radius: 24px;
-    padding: 20px 24px 24px;
-    background: #171222;
+    position: fixed;
     color: #edeef2;
-    text-align: center;
-    overflow-wrap: anywhere;
 }
+#peerDialog:not([open]) { display: none; }
 #peerDialog::backdrop { background: #060410aa; backdrop-filter: blur(5px); }
-#peerDialog header { display: flex; align-items: center; justify-content: space-between; }
-#peerDialog header button { font-size: 24px; width: 40px; height: 40px; }
-#peerDialog button:hover { filter: brightness(1.2); }
-#peerAvatar {
-    display: grid;
-    place-items: center;
-    margin: 20px auto;
-    width: 82px;
-    height: 82px;
-    border-radius: 50%;
-    font-size: 36px;
-    background: color-mix(in srgb,currentColor 15%, transparent);
+#peerBack { left: 20px; right: auto; }
+#peerBack:hover { transform: translateX(-2px); }
+#peerDialog button:enabled:hover { filter: brightness(1.2); }
+#peerLogin {
+    border: 0;
+    background: transparent;
+    font: inherit;
+    cursor: pointer;
 }
-#peerDialog #peerLogin { color: #cbb4ff; padding: 8px; }
+#peerLogin:enabled:hover { text-decoration: underline; }
 #peerPresence { color: #aca6bb; }
 #peerPresence.online { color: #6fe0c0; }
-#peerDate { margin-top: 24px; color: #c9c2d7; font-size: 14px; }
-#peerNotice { min-height: 26px; font-size: 14px; color: #d8bdff; }
+#peerNotice { padding: 10px 0; font-size: 14px; color: #d8bdff; }
 #peerDialog #peerStart {
     width: 100%;
     padding: 13px;

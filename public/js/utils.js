@@ -5,6 +5,10 @@ function escapeHtml(str) {
     }[m]));
 }
 
+function initials(name) {
+    return name.trim().split(/\s+/).slice(0, 2).map(word => [...word][0]).join('').toUpperCase();
+}
+
 function getChat(id) {
     return state.chats.find(c => c.id === id);
 }

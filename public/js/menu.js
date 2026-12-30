@@ -18,6 +18,7 @@ document.querySelectorAll('.modal-menu-item').forEach(item => {
         const action = this.dataset.action;
 
         const actionMap = {
+            'settings': () => { closeModal(); openSettings(); },
             'create-group': () => { closeModal(); groupUI.create(); },
             'profile': () => { closeModal();
                 setTimeout(openProfile, 350); },
@@ -33,7 +34,6 @@ document.querySelectorAll('.modal-menu-item').forEach(item => {
             'create-channel': 'Создание канала',
             'contacts': 'Контакты',
             'favorites': 'Избранное',
-            'settings': 'Настройки',
         };
 
         if (actionMap[action]) {

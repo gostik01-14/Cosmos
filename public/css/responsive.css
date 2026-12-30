@@ -42,31 +42,46 @@
         height: 16px;
     }
     .sidebar {
-        display: none;
+        display: flex;
         z-index: 20;
         left: 75px;
         width: calc(100% - 75px);
         border-radius: 0;
         background: rgba(9, 5, 17, 0.98);
     }
-    .chat-area {
-        display: none;
+    .app-shell > .chat-area {
+        position: absolute;
         z-index: 30;
-    }
-    body:not(.chat-open) .sidebar {
-        display: flex !important;
+        visibility: hidden;
+        pointer-events: none;
+        transform: translateX(100%);
     }
     body.chat-open .chat-area {
-        display: flex;
+        visibility: visible;
+        pointer-events: auto;
+        transform: none;
     }
-    body.chat-open .sidebar {
-        display: none;
+    body.chat-open :is(.sidebar, .groups-panel) {
+        visibility: hidden;
+        pointer-events: none;
+        transform: translateX(-32px);
+        opacity: .55;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+        .app-shell > :is(.sidebar, .groups-panel, .chat-area) {
+            transition: transform .32s cubic-bezier(.22,.72,.22,1), opacity .32s, visibility .32s;
+        }
     }
     .chat-header .nav-btn-back {
         display: flex;
     }
+    .messages-container {
+        --avatar-size: 36px;
+        background-size: 500px auto, cover;
+    }
     .message {
-        max-width: 85%;
+        max-width: min(85%, calc(100% - var(--avatar-space)));
+        padding: 10px 14px;
     }
     .chat-header {
         padding: 14px;
@@ -103,20 +118,27 @@
         right: 14px;
     }
     .profile-card {
-        padding: 28px 20px 24px;
-        width: 92vw;
+        padding: 52px 18px 22px;
+        width: min(96vw, 560px);
         border-radius: 32px;
     }
     .profile-avatar {
-        width: 76px;
-        height: 76px;
+        width: 108px;
+        height: 108px;
+        font-size: 34px;
     }
     .profile-name {
-        font-size: 20px;
+        font-size: 25px;
     }
     .profile-field {
-        font-size: 14px;
-        padding: 10px 0;
+        flex-direction: column;
+        align-items: start;
+        gap: 5px;
+        padding: 16px;
+    }
+    .profile-field .value {
+        max-width: 100%;
+        text-align: left;
     }
     .profile-field-about {
         padding: 12px 0;
@@ -200,26 +222,21 @@
         right: 12px;
     }
     .profile-card {
-        padding: 20px 14px 18px;
+        padding: 44px 14px 18px;
         border-radius: 28px;
     }
     .profile-avatar {
-        width: 64px;
-        height: 64px;
+        width: 88px;
+        height: 88px;
+        font-size: 28px;
     }
     .profile-name {
         font-size: 18px;
     }
     .profile-field {
-        font-size: 13px;
-        padding: 8px 0;
-        flex-wrap: wrap;
-        justify-content: center;
+        font-size: 14px;
+        padding: 12px;
         gap: 4px;
-    }
-    .profile-field .value {
-        max-width: 100%;
-        text-align: center;
     }
     .profile-field-about .value {
         text-align: center;

@@ -1,0 +1,35 @@
+<dialog id="settingsDialog" aria-labelledby="settingsTitle">
+    <header>
+        <button id="settingsBack" aria-label="Назад" hidden><svg class="i" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
+        <h2 id="settingsTitle">Настройки</h2>
+        <button id="settingsClose" aria-label="Закрыть"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </header>
+    <section id="settingsHome">
+        <div class="settings-account">
+            <span id="settingsAvatar" aria-hidden="true"></span>
+            <div><strong id="settingsName"></strong><span id="settingsLogin"></span></div>
+        </div>
+        <button id="settingsProfile">
+            <svg class="i" aria-hidden="true"><use href="#i-user"/></svg>
+            Мой профиль
+            <svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+        </button>
+        <button id="settingsCustomize">
+            <svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>
+            Кастомизация интерфейса
+            <svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+        </button>
+    </section>
+    <section id="settingsThemes" hidden>
+        <h3>Темы оформления</h3>
+        <ul>
+            <% for (const [id, name] of [['dark','Тёмная космическая'], ['light','Светлая космическая'], ['glass','Стекло'], ['alien','Инопланетянская']]) { %>
+                <li class="theme-<%= id %>">
+                    <div class="theme-preview" aria-hidden="true"></div>
+                    <strong><%= name %></strong>
+                    <small><%= id === 'dark' ? 'Активна' : 'В разработке' %></small>
+                </li>
+            <% } %>
+        </ul>
+    </section>
+</dialog>

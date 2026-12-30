@@ -1,8 +1,11 @@
 #groupDialog {
     margin: auto;
-    width: min(440px, 94vw);
-    max-height: 90dvh;
-    padding: 18px 22px 24px;
+    --space: clamp(16px, 4vw, 30px);
+    width: min(540px, 95vw);
+    max-height: 92dvh;
+    padding: 0 var(--space) var(--space);
+    line-height: 1.45;
+    scroll-padding-top: 100px;
     background: #171222;
     border: 1px solid #44355c;
     border-radius: 24px;
@@ -17,45 +20,72 @@
     align-items: center;
     gap: 8px;
 }
-#groupDialog header { margin-bottom: 12px; }
-#groupDialog h2 { font-size: 19px; flex: 1; }
-#groupDialog h3 { text-align: center; padding-bottom: 8px; }
-#groupDialog p { color: #c5bcd9; margin: 10px 0; white-space: pre-wrap; }
+#groupDialog header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: #171222;
+    padding: 18px 0;
+    margin-bottom: 20px;
+    border-bottom: 1px solid #ffffff14;
+    gap: 14px;
+}
+#groupDialog h2 { font-size: clamp(18px, 4vw, 22px); line-height: 1.25; flex: 1; }
+#groupDialog h3 { text-align: center; font-size: 22px; margin-bottom: 18px; }
+#groupDialog p { color: #c5bcd9; margin: 18px 0 12px; white-space: pre-wrap; }
+#groupDialog .warning:not(:empty) { padding: 14px; margin-bottom: 16px; border-radius: 14px; background: #ff709515; }
+#groupDialog > .member { font-size: 20px; gap: 10px; }
+#groupDialog > .member + p { margin: 4px 0 24px; }
 #groupDialog button, #groupDialog input:not([type=checkbox]), #groupDialog textarea {
     display: block;
     width: 100%;
     border: 1px solid transparent;
-    padding: 11px 14px;
+    padding: 14px 17px;
     background: #271e39;
     color: inherit;
     font: inherit;
-    border-radius: 12px;
-    margin-top: 6px;
+    border-radius: 15px;
+    margin-top: 10px;
     text-align: left;
     overflow-wrap: anywhere;
 }
 #groupDialog button { cursor: pointer; }
-#groupDialog button:hover { background: #382955; }
+#groupDialog button:enabled:hover { background: #382955; }
 #groupDialog button:disabled { opacity: .5; cursor: default; }
 #groupDialog :focus-visible { outline: 2px solid #b595ff; outline-offset: -2px; }
-#groupDialog .compact { width: 40px; height: 40px; padding: 0; text-align: center; font-size: 22px; margin: 0; }
-#groupDialog .primary { text-align: center; background: #7246d5; font-weight: 600; margin-top: 14px; }
-#groupDialog .primary:hover { background: #8152e6; }
+#groupDialog .compact { flex: none; width: 42px; height: 42px; padding: 0; text-align: center; font-size: 22px; margin: 0; color: #d7c7ff; }
+#groupDialog .primary { text-align: center; background: #7246d5; font-weight: 600; margin-top: 20px; }
+#groupDialog .primary:enabled:hover { background: #8152e6; }
+#groupDialog .danger { background: #ff709510; }
+#groupDialog .danger:enabled:hover { background: #ff709524; }
+#groupDialog :not(.danger) + .danger { margin-top: 24px; }
 #groupDialog .danger, #groupDialog .warning, .msg-context button.group-delete { color: #ff97ab; }
 #groupDialog input:not([type=checkbox]), #groupDialog textarea { background: #100d19; border-color: #45385c; }
-#groupDialog textarea { min-height: 100px; resize: vertical; }
-#groupDialog label { justify-content: space-between; padding: 10px 2px; cursor: pointer; }
+#groupDialog textarea { min-height: 130px; resize: vertical; }
+#groupDialog .field-caption { display: block; margin: 18px 2px 0; font-size: 14px; color: #c9b9e3; }
+#groupDialog label {
+    justify-content: space-between;
+    gap: 18px;
+    padding: 15px 12px;
+    border-bottom: 1px solid #ffffff0e;
+    cursor: pointer;
+}
+#groupDialog label:hover { background: #ffffff06; }
+#groupDialog label:has(:checked) { color: #ddcbff; }
+#groupDialog label:has(:disabled) { opacity: .65; cursor: default; }
 #groupDialog input[type=checkbox] { width: 20px; height: 20px; accent-color: #995dff; flex-shrink: 0; }
-#groupDialog .roster { max-height: 37dvh; overflow-y: auto; margin: 10px 0; }
+#groupDialog .roster { max-height: 37dvh; overflow-y: auto; margin: 16px 0; }
+#groupDialog .roster button:first-child { margin-top: 0; }
 #groupDialog .chips { max-height: 16dvh; overflow-y: auto; }
 #groupDialog .chips button { width: auto; display: inline-block; margin-right: 5px; padding: 6px 9px; color: #dbcaff; }
 #groupDialog .member, .group-author { display: flex; flex-wrap: wrap; gap: 5px; }
 .member small { width: 100%; color: #b6aacb; }
-.group-title { background: #b695ff24; color: #e7dbff; font-size: 12px; padding: 2px 7px; border-radius: 9px; overflow-wrap: anywhere; }
-.group-role { color: #ffda87; }
+.group-title[data-role] { background: #151226bb; color: #c6c6d2; font-size: 12px; padding: 2px 7px; border-radius: 9px; overflow-wrap: anywhere; }
+.group-title[data-role="owner"] { color: #b388ff; background: #301855dc; }
+.group-title[data-role="admin"] { color: #ffad55; background: #46271bdc; }
 .group-author { background: transparent; border: none; cursor: pointer; font: inherit; font-size: 14px; text-align: left; margin-bottom: 5px; overflow-wrap: anywhere; }
 .sent .group-author strong { color: white; }
-.author-avatar, .avatar.group-avatar, .chat-header-avatar.group-avatar, #groupDialog .group-avatar {
+.avatar.group-avatar, .chat-header-avatar.group-avatar, #groupDialog .group-avatar {
     display: grid;
     place-items: center;
     background: color-mix(in srgb, var(--group-color, currentColor) 20%, #171222);
@@ -63,8 +93,11 @@
     font-weight: 700;
     border-radius: 50%;
 }
-.author-avatar { width: 24px; height: 24px; font-size: 12px; }
-#groupDialog .group-avatar { margin: 12px auto; width: 68px; height: 68px; font-size: 24px; }
+#groupDialog .group-avatar { margin: 20px auto 12px; width: 86px; height: 86px; font-size: 30px; }
+@media (max-height: 500px) {
+    #groupDialog header { position: static; padding: 10px 0; }
+    #groupDialog { scroll-padding-top: 10px; }
+}
 .group-event { align-self: center; color: #c5b5df; font-size: 13px; text-align: center; overflow-wrap: anywhere; margin: 7px; }
 .group-time { float: right; color: #ae9fc7; font-size: 12px; font-weight: normal; margin-left: 6px; }
 .chat-header-status .status-dot[hidden] { display: none; }

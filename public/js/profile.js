@@ -54,11 +54,22 @@ document.addEventListener('keydown', function(e) {
 });
 
 // Профиль
+function registrationDate(created) {
+    if (!created) return '—';
+    // SQLite возвращает CURRENT_TIMESTAMP в UTC без обозначения часового пояса.
+    const iso = String(created).replace(/^(\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\d(?:\.\d+)?)$/, '$1T$2Z');
+    const date = new Date(iso);
+    return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString('ru-RU', {dateStyle: 'long'});
+}
+
 function renderProfile(p) {
     state.profile = p;
+    if (settingsDialog.open) renderSettingsAccount();
     const name = p.displayName || p.username || 'Космический странник';
     dom.modalUsername.textContent = name;
     dom.profileName.textContent = name;
+    $('#profileAvatar').textContent = initials(name);
+    $('#profileDate').textContent = registrationDate(p.created);
     dom.profileUsername.textContent = p.username ? '@' + p.username : '—';
     dom.profileEmail.textContent = p.email || '—';
 }

@@ -1,3 +1,20 @@
+function messageAvatar(chat, login) {
+    const self = login === state.currentUser;
+    const name = self ? state.profile?.displayName || login : authorLabel(chat, login);
+    const avatar = document.createElement('button');
+    avatar.type = 'button';
+    avatar.className = 'message-avatar';
+    avatar.textContent = initials(name);
+    avatar.style.color = colorFor(login);
+    avatar.setAttribute('aria-label', self ? 'Мой профиль' : `Профиль ${name}`);
+    avatar.addEventListener('click', () => {
+        if (state.selected.size) return;
+        if (self) openProfile();
+        else openPeer(login);
+    });
+    return avatar;
+}
+
 function renderMessages(chatId) {
     const chat = getChat(chatId);
     const container = dom.messagesContainer;
@@ -33,7 +50,7 @@ function renderMessages(chatId) {
 
     let previousDay;
     const today = new Date().toLocaleDateString('ru-RU');
-    msgs.forEach(msg => {
+    msgs.forEach((msg, index) => {
         const day = msg.ts && new Date(msg.ts).toLocaleDateString('ru-RU');
         if (day && day !== previousDay) {
             const divider = document.createElement('div');
@@ -56,6 +73,11 @@ function renderMessages(chatId) {
         const div = document.createElement('div');
         div.className = `message ${type}`;
         div.dataset.msgId = msg.id;
+        const next = msgs[index + 1];
+        if (!next || next.system || next.author !== msg.author ||
+            (next.ts && new Date(next.ts).toLocaleDateString('ru-RU') !== day)) {
+            div.append(messageAvatar(chat, msg.author));
+        }
         if (chat.group) div.append(groupUI.author(chat,msg.author));
         if (state.selected.has(msg.id)) div.classList.add('selected');
 

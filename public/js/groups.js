@@ -38,11 +38,12 @@ const groupUI = (() => {
         dialog.scrollTop = 0;
         header.querySelector('button').focus();
     }
-    function field(label, value='', multiline=false) {
+    function field(label, value='', {multiline=false, caption=false}={}) {
         const el = node(multiline ? 'textarea' : 'input');
         el.value = value;
-        el.placeholder = label;
+        if (!caption) el.placeholder = label;
         el.setAttribute('aria-label',label);
+        if (caption) dialog.append(node('span',label,'field-caption'));
         dialog.append(el);
         return el;
     }
@@ -75,15 +76,14 @@ const groupUI = (() => {
         el.textContent = chat.display_name.split(/\s+/).slice(0,2).map(s => [...s][0]).join('').toUpperCase();
     }
     function identity(el,m) {
-        const mark = m.role === 'owner' ? '♛' : m.role === 'admin' ? '◆' : '';
-        if (mark) {
-            const badge = node('span',mark,'group-role');
+        el.append(node('strong',m.name));
+        const title = policy.title(m);
+        if (title) {
+            const badge = node('span',title,'group-title');
+            badge.dataset.role = m.role;
             badge.title = policy.roles[m.role];
-            badge.setAttribute('aria-label',badge.title);
             el.append(badge);
         }
-        el.append(node('strong',m.name));
-        if (policy.title(m)) el.append(node('span',policy.title(m),'group-title'));
     }
     function author(chat,login) {
         const m = chat.group.members.find(m => m.login === login);
@@ -94,7 +94,6 @@ const groupUI = (() => {
             else openPeer(login);
         },'group-author');
         el.style.color = colorFor(login);
-        el.append(node('span',[...(m?.name || login)][0].toUpperCase(),'author-avatar'));
         identity(el,m || {name:login,role:'member'});
         return el;
     }
@@ -150,8 +149,8 @@ const groupUI = (() => {
             else picker(null,selected,{label:label.value,description:desc.value});
         });
         editingDetails = true;
-        const label = field('Название · 1–60 символов',draft.label ?? chat?.display_name);
-        const desc = field('Описание · до 500 символов',draft.description ?? chat?.group.description,true);
+        const label = field('Название · 1–60 символов',draft.label ?? chat?.display_name,{caption:true});
+        const desc = field('Описание · до 500 символов',draft.description ?? chat?.group.description,{multiline:true,caption:true});
         const original = chat ? {label:label.value,description:desc.value} : undefined;
         dialog.append(button(chat ? 'Сохранить' : 'Создать группу',() => {
             submit(chat,chat ? 'edit' : 'create',{original,label:label.value,description:desc.value,users:selected && [...selected]});
@@ -224,7 +223,7 @@ const groupUI = (() => {
         dialog.append(node('p',`${m.name} · @${m.login}`));
         const actor = me(chat);
         const admin = promoting || m.role === 'admin';
-        const title = promoting && policy.has(actor,'titleAdmin') ? field('Звание · до 24 символов',m.title ?? policy.roles.admin) : null;
+        const title = promoting && policy.has(actor,'titleAdmin') ? field('Звание · до 24 символов',m.title ?? policy.roles.admin,{caption:true}) : null;
         const checks = [];
         for (const [key,label] of Object.entries(policy.labels)) {
             if (!admin && key !== 'add') continue;
