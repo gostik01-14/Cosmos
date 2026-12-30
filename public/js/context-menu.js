@@ -60,6 +60,7 @@ function openMsgContext(x, y, fromButton = false) {
     dom.ctxSelectLabel.textContent = state.selected.has(ctxMsgId) ? 'Снять выделение' : 'Выделить';
 
     const m = dom.msgContext;
+    groupUI.moderation(getChat(state.currentChatId), n ? null : ctxMsgId);
     m.classList.add('open');
     const r = m.getBoundingClientRect();
     m.style.left = Math.max(8, Math.min(x, window.innerWidth - r.width - 8)) + 'px';
@@ -155,6 +156,23 @@ function copyMessages(msgs) {
 
 // ----- Пересылка -----
 let forwardIds = [];
+const forwardMembers = new Map();
+const memberSnapshot = chat => JSON.stringify(chat.group.members.map(m => m.login).sort());
+
+function refreshForwardList() {
+    if (!dom.forwardOverlay.classList.contains('open')) return;
+    for (const chat of state.chats) {
+        if (!chat.group) continue;
+        const snapshot = memberSnapshot(chat);
+        if (forwardMembers.has(chat.id) && forwardMembers.get(chat.id) !== snapshot) {
+            closeForward();
+            showToast('Состав группы изменился. Проверьте получателей и повторите пересылку.', 'info');
+            return;
+        }
+        forwardMembers.set(chat.id,snapshot);
+    }
+    renderForwardList();
+}
 
 function renderForwardList() {
     const q = dom.forwardSearch.value.toLowerCase().trim();
@@ -165,11 +183,21 @@ function renderForwardList() {
     }
     dom.forwardList.innerHTML = list.map(c => {
         const name = c.display_name || 'Без имени';
-        const color = colorFor(peerLogin(c) || name);
+        const color = colorFor(c.group ? c.name : peerLogin(c) || name);
+        let detail = '';
+        if (c.group) {
+            const others = c.group.members.filter(m => m.login !== state.currentUser)
+                .map(m => '@' + escapeHtml(m.login));
+            const summary = others.slice(0,3).join(', ') || 'Только вы';
+            const roster = others.length > 3
+                ? `<details><summary>Все участники (${c.group.members.length})</summary>Вы, ${others.join(', ')}</details>` : '';
+            detail = `<small>Группа · Участников: ${c.group.members.length} · Владелец: @${escapeHtml(c.group.members.find(m => m.role === 'owner')?.login)}
+                <br>${summary}${others.length > 3 ? '…' : ''}</small>${roster}`;
+        }
         return `
             <div class="create-chat-user-item forward-item" data-chat-id="${escapeHtml(c.id)}">
                 <div class="user-avatar" style="background:${color}20; color:${color};">${escapeHtml(name.charAt(0).toUpperCase())}</div>
-                <div class="user-info"><div class="user-name">${escapeHtml(name)}</div></div>
+                <div class="user-info"><div class="user-name">${escapeHtml(name)}</div>${detail}</div>
             </div>`;
     }).join('');
 }
@@ -178,6 +206,8 @@ function openForward(msgs) {
     if (!msgs.length) return;
     if (msgs.length > 50) return showToast('За один раз можно переслать до 50 сообщений', 'info');
     forwardIds = msgs.map(m => m.id);
+    forwardMembers.clear();
+    for (const chat of state.chats) if (chat.group) forwardMembers.set(chat.id,memberSnapshot(chat));
     dom.forwardTitle.textContent = 'Переслать' + (msgs.length > 1 ? ' (' + msgs.length + ')' : '');
     dom.forwardSearch.value = '';
     renderForwardList();
@@ -190,6 +220,7 @@ function closeForward() {
     dom.forwardOverlay.classList.remove('open');
     document.body.style.overflow = '';
     forwardIds = [];
+    forwardMembers.clear();
 }
 
 function forwardTo(chatId) {
@@ -197,7 +228,8 @@ function forwardTo(chatId) {
     const to = getChat(chatId);
     if (!from || !to || forwardIds.length === 0) return;
     // сервер сам берёт текст и автора из БД и отправляет сообщения по порядку
-    socket.emit('forward', { from: from.name, to: to.name, ids: forwardIds });
+    if (!socket.connected) return closeForward();
+    socket.emit('forward', { from: from.name, to: to.name, ids: forwardIds, members:forwardMembers.get(to.id) });
     closeForward();
 }
 
@@ -207,10 +239,13 @@ socket.on('forwarded', ({ from, count }) => {
 });
 
 dom.forwardList.addEventListener('click', function(e) {
+    if (e.target.closest('details')) return;
     const item = e.target.closest('.forward-item');
     if (item) forwardTo(Number(item.dataset.chatId));
 });
 dom.forwardSearch.addEventListener('input', renderForwardList);
+socket.on('disconnect', () => { if (dom.forwardOverlay.classList.contains('open')) closeForward(); });
+socket.on('chat_deleted',refreshForwardList);
 dom.forwardCloseBtn.addEventListener('click', closeForward);
 dom.forwardOverlay.addEventListener('click', function(e) {
     if (e.target === dom.forwardOverlay) closeForward();

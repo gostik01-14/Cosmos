@@ -18,6 +18,7 @@ document.querySelectorAll('.modal-menu-item').forEach(item => {
         const action = this.dataset.action;
 
         const actionMap = {
+            'create-group': () => { closeModal(); groupUI.create(); },
             'profile': () => { closeModal();
                 setTimeout(openProfile, 350); },
             'create-chat': () => { closeModal();
@@ -29,7 +30,6 @@ document.querySelectorAll('.modal-menu-item').forEach(item => {
         };
 
         const defaults = {
-            'create-group': 'Создание группы',
             'create-channel': 'Создание канала',
             'contacts': 'Контакты',
             'favorites': 'Избранное',

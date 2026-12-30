@@ -1,7 +1,7 @@
 function membership(name, login) {
     return this.db.prepare(`SELECT m.chat_id,m.user_id FROM chat_members m
         JOIN chats c ON c.id=m.chat_id JOIN users u ON u.id=m.user_id
-        WHERE c.name=? AND u.username=? AND u.is_active=1`).get(name,login);
+        WHERE c.name=? AND u.username=? AND u.is_active=1 AND m.active=1`).get(name,login);
 }
 
 function createChat(a,b) {
@@ -21,7 +21,7 @@ function createChat(a,b) {
 }
 
 function addMember(chat,user,label,tags) {
-    this.db.prepare('INSERT INTO chat_members VALUES (?,?,?)').run(chat,user,label);
+    this.db.prepare('INSERT INTO chat_members(chat_id,user_id,display_name) VALUES (?,?,?)').run(chat,user,label);
     for (const name of new Set(tags)) {
         const id = this.addTag(user,name);
         this.db.prepare('INSERT INTO chat_tags VALUES (?,?,?)').run(chat,user,id);
@@ -29,30 +29,31 @@ function addMember(chat,user,label,tags) {
 }
 
 function getChatsForUser(login) {
-    const rows = this.db.prepare(`SELECT c.id,c.name,m.display_name,
+    const rows = this.db.prepare(`SELECT c.id,c.name,c.group_name,coalesce(c.group_name,m.display_name) display_name,
         (SELECT json_group_array(t.name) FROM chat_tags ct JOIN tags t ON t.id=ct.tag_id
          WHERE ct.user_id=m.user_id AND ct.chat_id=m.chat_id) AS tags,
         (SELECT id FROM messages WHERE chat_id=c.id ORDER BY id DESC LIMIT 1) AS latest
         FROM chat_members m JOIN chats c ON m.chat_id=c.id JOIN users u ON m.user_id=u.id
-        WHERE u.username=? ORDER BY latest DESC,c.id DESC`).all(login);
-    return rows.map(({ latest, tags, ...chat }) => ({
-        ...chat, tags: JSON.parse(tags), messages: latest ? [this.messageById(chat.id, latest)] : []
+        WHERE u.username=? AND m.active=1 ORDER BY latest DESC,c.id DESC`).all(login);
+    return rows.map(({ latest, tags, group_name, ...chat }) => ({
+        ...chat, group: group_name ? this.groupInfo(chat.name) : null,
+        tags: JSON.parse(tags), messages: latest ? [this.messageById(chat.id, latest)] : []
     }));
 }
 
 module.exports = {
     membership, createChat, addMember, getChatsForUser,
-    participants: name => name.split('&'),
+    participants: name => name.includes('&') ? name.split('&') : [],
     isParticipant(name, login) { return !!this.membership(name,login); },
     getChats(login) {
         return this.db.prepare(`SELECT c.name FROM chat_members m JOIN chats c ON c.id=m.chat_id
-            JOIN users u ON m.user_id=u.id WHERE u.username=?`).all(login);
+            JOIN users u ON m.user_id=u.id WHERE u.username=? AND m.active=1`).all(login);
     },
     deleteChat(name, login) {
         return this.write(() => {
             const member = this.membership(name,login);
             if (!member) return null;
-            this.db.prepare('DELETE FROM chats WHERE id=?').run(member.chat_id);
+            if (!this.db.prepare('DELETE FROM chats WHERE id=? AND group_name IS NULL').run(member.chat_id).changes) return null;
             return member.chat_id;
         });
     },

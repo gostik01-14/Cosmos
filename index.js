@@ -230,6 +230,43 @@ io.on('connection', (socket) => {
     if (markOnline(me, socket.id)) broadcastPresence(me);
 
     const allowRead = makeLimiter(90, 10000);
+    socket.on('group_search', guarded(socket, allowRead, (user, request, ack) => {
+        if (typeof ack !== 'function' || typeof request?.query !== 'string') return;
+        let exclude = [user];
+        if (request.name) {
+            if (typeof request.name !== 'string' || !db.isParticipant(request.name,user)) return ack(null);
+            const group = db.groupInfo(request.name);
+            if (!group) return ack(null);
+            exclude = group.members.map(m => m.login);
+        }
+        ack(db.getRecommendations({exclude,query:request.query,limit:30}));
+    }));
+
+    socket.on('group_action', guarded(socket, allow, (user, input, ack) => {
+        if (typeof ack !== 'function' || typeof input?.action !== 'string') return;
+        try {
+            const result = db.groupAction(user,input);
+            const {name,id,removed,deleted} = result;
+            const room = `chat:${name}`;
+            if (deleted) {
+                io.to(room).emit('chat_deleted',id);
+                io.in(room).socketsLeave(room);
+            } else {
+                if (removed) {
+                    io.in(`user:${removed}`).socketsLeave(room);
+                    io.to(`user:${removed}`).emit('chat_deleted',id);
+                }
+                if (['create','add'].includes(input.action)) {
+                    io.in(result.group.members.map(m => `user:${m.login}`)).socketsJoin(room);
+                }
+                io.to(room).emit('group_update',{...result,tags:[db.DEFAULT_TAG]});
+            }
+            ack({id});
+        } catch (err) {
+            if (!err.expose) console.error('group_action:',err);
+            ack({error:err.expose ? err.message : 'Не удалось изменить группу'});
+        }
+    }));
     socket.on('history', guarded(socket, allowRead, (user, request, ack) => {
         if (typeof ack === 'function') ack(db.history(user, request));
     }));
@@ -300,7 +337,8 @@ io.on('connection', (socket) => {
                 const ids = [...new Set(obj.ids.filter((i) => typeof i === 'string' && i.length <= 64))];
                 if (!ids.length) return;
 
-                const saved = db.forwardMessages(obj.from, obj.to, ids, user);
+                const saved = db.forwardMessages(obj.from, obj.to, ids, user, obj.members);
+                if (saved === null) return fail('Состав группы изменился. Проверьте получателей и повторите пересылку.');
                 if (!saved.length) return fail('Не удалось переслать: сообщения не найдены');
 
                 socket.emit('forwarded', { from:obj.from, count:saved.length });

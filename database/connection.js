@@ -21,15 +21,27 @@ function transaction(db, fn) {
     }
 }
 
-function open(file = filename) {
-    if (file === filename && !fs.existsSync(file) && sources.some(f => fs.existsSync(f))) {
+function open(file = process.env.COSMOS_DB || filename) {
+    if (file === (process.env.COSMOS_DB || filename) && !fs.existsSync(file) && sources.some(f => fs.existsSync(f))) {
         throw new Error('Обнаружены старые базы. Сначала выполните npm run migrate.');
     }
     const db = new DatabaseSync(file);
     db.exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000');
     const version = db.prepare('PRAGMA user_version').get().user_version;
-    if (!version) transaction(db, () => db.exec(schema));
-    else if (version !== 1) throw new Error('Неизвестная версия базы данных');
+    try {
+        if (version > 2 || version < 0) throw new Error('Неизвестная версия базы данных');
+        if (version === 1) {
+            // Consistent snapshot including committed WAL pages, before any schema changes.
+            db.prepare('VACUUM INTO ?').run(`${file}.v1-${Date.now()}.bak`);
+        }
+        if (version < 2) transaction(db, () => {
+            if (!version) db.exec(schema);
+            db.exec(require('../migrations/groups'));
+        });
+    } catch (err) {
+        db.close();
+        throw err;
+    }
     return db;
 }
 module.exports = { open, filename, sources, transaction };

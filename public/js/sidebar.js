@@ -5,6 +5,7 @@ function renderGroups() {
     // "Все"
     const all = createGroupItem('Все', 'Все', state.currentGroup === 'Все');
     container.appendChild(all);
+    container.appendChild(createGroupItem('Группы', 'groups-only', state.currentGroup === 'groups-only'));
 
     if (state.tags.length === 0) {
         const div = document.createElement('div');
@@ -63,7 +64,9 @@ function renderChatList() {
 
     state.chats.forEach(chat => {
         // Фильтр по группе
-        if (state.currentGroup !== 'Все') {
+        if (state.currentGroup === 'groups-only') {
+            if (!chat.group) return;
+        } else if (state.currentGroup !== 'Все') {
             const hasTag = chat.tags && Array.isArray(chat.tags) && chat.tags.includes(state.currentGroup);
             if (!hasTag) return;
         }
@@ -85,9 +88,11 @@ function renderChatList() {
         avatar.setAttribute('aria-label', `Профиль ${chat.display_name}`);
         avatar.addEventListener('click', e => {
             e.stopPropagation();
-            openPeer(peerLogin(chat));
+            if (chat.group) groupUI.open(chat);
+            else openPeer(peerLogin(chat));
         });
         avatar.className = 'avatar' + (isPeerOnline(chat) ? ' avatar-online' : '');
+        if (chat.group) groupUI.avatar(avatar,chat);
 
         const info = document.createElement('div');
         info.className = 'chat-info';
@@ -98,7 +103,13 @@ function renderChatList() {
 
         const previewDiv = document.createElement('div');
         previewDiv.className = 'chat-preview';
-        previewDiv.textContent = preview;
+        previewDiv.textContent = chat.group && last && !last.system ? `${authorLabel(chat,last.author)}: ${preview}` : preview;
+        if (chat.group && last?.ts) {
+            const time = document.createElement('time');
+            time.className = 'group-time';
+            time.textContent = new Date(last.ts).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+            nameDiv.prepend(time);
+        }
 
         info.appendChild(nameDiv);
         info.appendChild(previewDiv);

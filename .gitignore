@@ -49,3 +49,4 @@ Thumbs.db
 /AGENTS.md
 /AGENT-NOTES.md
 /Paragon_ECC_Materials.md
+*.db.v1-*.bak

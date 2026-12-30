@@ -1,5 +1,7 @@
 function toggleMenu(e) {
     e.stopPropagation();
+    const chat = getChat(state.currentChatId);
+    if (chat?.group) return groupUI.open(chat);
     dom.menuDropdown.classList.toggle('active');
 }
 
@@ -25,7 +27,7 @@ document.addEventListener('keydown', function(e) {
 // Удаление чата
 dom.deleteChatBtn.addEventListener('click', function() {
     const chat = getChat(state.currentChatId);
-    if (!chat) return;
+    if (!chat || chat.group) return;
     if (!confirm(`Удалить чат "${chat.display_name}"?`)) return;
     socket.emit('delete_chat', { name: chat.name });
     closeMenu();

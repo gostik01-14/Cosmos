@@ -1,0 +1,79 @@
+#groupDialog {
+    margin: auto;
+    width: min(440px, 94vw);
+    max-height: 90dvh;
+    padding: 18px 22px 24px;
+    background: #171222;
+    border: 1px solid #44355c;
+    border-radius: 24px;
+    color: #edeef2;
+    overflow-wrap: anywhere;
+    overscroll-behavior: contain;
+    color-scheme: dark;
+}
+#groupDialog::backdrop { background: #060410aa; backdrop-filter: blur(5px); }
+#groupDialog header, #groupDialog label, .member, .group-author {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+#groupDialog header { margin-bottom: 12px; }
+#groupDialog h2 { font-size: 19px; flex: 1; }
+#groupDialog h3 { text-align: center; padding-bottom: 8px; }
+#groupDialog p { color: #c5bcd9; margin: 10px 0; white-space: pre-wrap; }
+#groupDialog button, #groupDialog input:not([type=checkbox]), #groupDialog textarea {
+    display: block;
+    width: 100%;
+    border: 1px solid transparent;
+    padding: 11px 14px;
+    background: #271e39;
+    color: inherit;
+    font: inherit;
+    border-radius: 12px;
+    margin-top: 6px;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+#groupDialog button { cursor: pointer; }
+#groupDialog button:hover { background: #382955; }
+#groupDialog button:disabled { opacity: .5; cursor: default; }
+#groupDialog :focus-visible { outline: 2px solid #b595ff; outline-offset: -2px; }
+#groupDialog .compact { width: 40px; height: 40px; padding: 0; text-align: center; font-size: 22px; margin: 0; }
+#groupDialog .primary { text-align: center; background: #7246d5; font-weight: 600; margin-top: 14px; }
+#groupDialog .primary:hover { background: #8152e6; }
+#groupDialog .danger, #groupDialog .warning, .msg-context button.group-delete { color: #ff97ab; }
+#groupDialog input:not([type=checkbox]), #groupDialog textarea { background: #100d19; border-color: #45385c; }
+#groupDialog textarea { min-height: 100px; resize: vertical; }
+#groupDialog label { justify-content: space-between; padding: 10px 2px; cursor: pointer; }
+#groupDialog input[type=checkbox] { width: 20px; height: 20px; accent-color: #995dff; flex-shrink: 0; }
+#groupDialog .roster { max-height: 37dvh; overflow-y: auto; margin: 10px 0; }
+#groupDialog .chips { max-height: 16dvh; overflow-y: auto; }
+#groupDialog .chips button { width: auto; display: inline-block; margin-right: 5px; padding: 6px 9px; color: #dbcaff; }
+#groupDialog .member, .group-author { display: flex; flex-wrap: wrap; gap: 5px; }
+.member small { width: 100%; color: #b6aacb; }
+.group-title { background: #b695ff24; color: #e7dbff; font-size: 12px; padding: 2px 7px; border-radius: 9px; overflow-wrap: anywhere; }
+.group-role { color: #ffda87; }
+.group-author { background: transparent; border: none; cursor: pointer; font: inherit; font-size: 14px; text-align: left; margin-bottom: 5px; overflow-wrap: anywhere; }
+.sent .group-author strong { color: white; }
+.author-avatar, .avatar.group-avatar, .chat-header-avatar.group-avatar, #groupDialog .group-avatar {
+    display: grid;
+    place-items: center;
+    background: color-mix(in srgb, var(--group-color, currentColor) 20%, #171222);
+    color: var(--group-color, inherit);
+    font-weight: 700;
+    border-radius: 50%;
+}
+.author-avatar { width: 24px; height: 24px; font-size: 12px; }
+#groupDialog .group-avatar { margin: 12px auto; width: 68px; height: 68px; font-size: 24px; }
+.group-event { align-self: center; color: #c5b5df; font-size: 13px; text-align: center; overflow-wrap: anywhere; margin: 7px; }
+.group-time { float: right; color: #ae9fc7; font-size: 12px; font-weight: normal; margin-left: 6px; }
+.chat-header-status .status-dot[hidden] { display: none; }
+.group-avatar + .chat-header-info { min-width: 0; }
+.group-avatar + .chat-header-info .chat-header-name, .group-avatar + .chat-info .chat-name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.forward-item .user-info { overflow-wrap: anywhere; white-space: normal; }
+.forward-item details { cursor: text; font-size: 13px; max-height: 25dvh; overflow-y: auto; }
+.forward-item summary { cursor: pointer; color: #ceb6ff; padding: 6px 0; }

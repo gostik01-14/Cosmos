@@ -42,7 +42,7 @@ function importRows(store, [accounts, history, links]) {
         const name = canonical(row.name);
         const peers = name.split('&');
         assert(peers.length===2 && peers[0]!==peers[1],'Некорректный состав чата');
-        db.prepare('INSERT INTO chats VALUES (?,?)').run(row.id,name);
+        db.prepare('INSERT INTO chats(id,name) VALUES (?,?)').run(row.id,name);
         chats++;
         for (const owner of peers) {
             const c = members.get(owner)?.get(name);

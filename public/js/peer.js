@@ -42,8 +42,12 @@ dom.createChatUsers.addEventListener('click', e => openPeer(e.target.closest('[d
 for (const el of document.querySelectorAll('.chat-header-avatar, .chat-header-info')) {
     el.tabIndex = 0;
     el.setAttribute('role','button');
-    el.setAttribute('aria-label','Профиль собеседника');
-    el.addEventListener('click', () => openPeer(peerLogin(getChat(state.currentChatId))));
+    el.setAttribute('aria-label','Информация о чате');
+    el.addEventListener('click', () => {
+        const chat = getChat(state.currentChatId);
+        if (chat?.group) groupUI.open(chat);
+        else openPeer(peerLogin(chat));
+    });
     el.addEventListener('keydown', e => {
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); }
     });

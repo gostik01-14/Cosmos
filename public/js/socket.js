@@ -34,6 +34,7 @@ socket.on('loadData', (data) => {
 
     state.chats = data.chats.map(item => ({
         id: item.id,
+        group: item.group,
         name: item.name || '',
         display_name: item.display_name || 'Чат',
         preview: item.messages.at(-1),
@@ -66,7 +67,10 @@ socket.on('loadData', (data) => {
         renderGroups();
     }
 
-    if (state.chats.length > 0) {
+    if (state.currentChatId != null && !getChat(state.currentChatId)) {
+        clearUnavailableChat();
+        renderChatList();
+    } else if (state.chats.length > 0) {
         const first = getChat(state.currentChatId)?.id ?? state.chats[0].id;
         const radio = document.getElementById(`chat-${first}`);
         if (radio) radio.checked = true;
@@ -170,6 +174,21 @@ socket.on('chat_created', (newChat) => {
     showToast(`Чат "${chatObj.display_name}" создан!`, 'check-circle');
 });
 
+// Never put another conversation's draft under a pending Enter or tap.
+function clearUnavailableChat() {
+    dom.messageInput.blur();
+    dom.sendBtn.blur();
+    if (dom.forwardOverlay.classList.contains('open')) closeForward();
+    setCurrentChat(null);
+    document.body.classList.remove('chat-open');
+    dom.messagesContainer.replaceChildren();
+    pageStatus.hidden = true;
+    dom.chatArea.classList.add('is-empty');
+    dom.chatHeaderName.textContent = '';
+    updateHeaderStatus();
+    closeMenu();
+}
+
 // Чат удалён
 socket.on('chat_deleted', (chatId) => {
     const idx = state.chats.findIndex(c => c.id === chatId);
@@ -179,18 +198,7 @@ socket.on('chat_deleted', (chatId) => {
     const radio = document.getElementById(`chat-${chatId}`);
     if (radio) radio.remove();
 
-    if (state.currentChatId === chatId) {
-        if (state.chats.length > 0) {
-            selectChat(state.chats[0].id);
-        } else {
-            setCurrentChat(null);
-            document.body.classList.remove('chat-open');
-            dom.messagesContainer.innerHTML = '<div class="loading">Нет чатов</div>';
-            pageStatus.hidden = true;
-            document.getElementById('chatArea').classList.add('is-empty');
-            dom.chatHeaderName.textContent = 'Имя';
-        }
-    }
+    if (state.currentChatId === chatId) clearUnavailableChat();
 
     // Пересобираем теги
     const set = new Set();
@@ -200,7 +208,7 @@ socket.on('chat_deleted', (chatId) => {
     state.tags = Array.from(set);
     renderGroups();
     renderChatList();
-    showToast('Чат удалён', 'trash');
+    showToast('Чат убран из списка', 'trash');
 });
 
 socket.on('forward_error', (err) => showToast(String(err || 'Не удалось переслать'), 'error'));

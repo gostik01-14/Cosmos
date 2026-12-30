@@ -44,10 +44,19 @@ function renderMessages(chatId) {
             container.appendChild(divider);
             previousDay = day;
         }
+        if (msg.system) {
+            const event = document.createElement('div');
+            event.className = 'group-event';
+            event.textContent = msg.text;
+            event.dataset.msgId = msg.id;
+            container.appendChild(event);
+            return;
+        }
         const type = (msg.author === state.currentUser) ? 'sent' : 'received';
         const div = document.createElement('div');
         div.className = `message ${type}`;
         div.dataset.msgId = msg.id;
+        if (chat.group) div.append(groupUI.author(chat,msg.author));
         if (state.selected.has(msg.id)) div.classList.add('selected');
 
         if (msg.reply) {

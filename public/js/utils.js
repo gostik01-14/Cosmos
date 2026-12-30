@@ -17,6 +17,7 @@ function getLastMessage(chat) {
 
 // Логин собеседника в личном чате (имя чата: "login1&login2")
 function peerLogin(chat) {
+    if (chat?.group) return '';
     return String((chat && chat.name) || '').split('&').find(p => p && p !== state.currentUser) || '';
 }
 
@@ -26,11 +27,21 @@ function isPeerOnline(chat) {
 
 // Как подписать автора в ответе: себя - «Вы», собеседника - его имя в чате
 function authorLabel(chat, author) {
+    if (chat?.group && author !== state.currentUser) return chat.group.members.find(m => m.login === author)?.name || author;
     return author === state.currentUser ? 'Вы' : ((chat && chat.display_name) || author || '');
 }
 
 function updateHeaderStatus() {
     const chat = getChat(state.currentChatId);
+    const avatar = $('.chat-header-avatar');
+    avatar.classList.toggle('group-avatar',!!chat?.group);
+    avatar.textContent = '';
+    dom.chatHeaderStatus.querySelector('.status-dot').hidden = !!chat?.group;
+    if (chat?.group) {
+        groupUI.avatar(avatar,chat);
+        dom.chatHeaderStatusText.textContent = `Участников: ${chat.group.members.length}`;
+        return;
+    }
     const online = !!chat && isPeerOnline(chat);
     dom.chatHeaderStatus.classList.toggle('offline', !online);
     dom.chatHeaderStatusText.textContent = online ? 'В сети' : 'Не в сети';
