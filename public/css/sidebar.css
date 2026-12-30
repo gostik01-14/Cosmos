@@ -41,6 +41,11 @@
 }
 
 .group-item {
+    font: inherit;
+    color: inherit;
+    border: 0;
+    appearance: none;
+    position: relative;
     width: 100%;
     display: flex;
     flex-direction: column;
@@ -49,16 +54,9 @@
     gap: 6px;
     padding: 8px 0;
     cursor: pointer;
-    transition: background 0.2s;
+    transition: color 0.2s;
     border-radius: 16px;
     background: transparent;
-    position: relative;
-}
-.group-item:hover {
-    background: rgba(41, 28, 67, 0.5);
-}
-.group-item.active {
-    background: rgba(41, 28, 67, 0.5);
 }
 .group-item.active .group-icon {
     background: linear-gradient(145deg, #493886, #2b1d54);
@@ -99,6 +97,7 @@
     color: #9284b6;
     text-align: center;
     letter-spacing: 0.3px;
+    line-height: 1.25;
 }
 .group-item:hover .group-label {
     color: #fff;
@@ -164,14 +163,8 @@
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
-    font-size: 20px;
+    font-size: 26px;
     font-weight: 700;
-}
-.group-title .sub {
-    font-size: 11px;
-    font-weight: 500;
-    color: #8878af;
-    margin-top: 2px;
 }
 .chats-count {
     margin-left: auto;

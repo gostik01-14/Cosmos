@@ -81,9 +81,11 @@
 #groupDialog .member, .group-author { display: flex; flex-wrap: wrap; gap: 5px; }
 .member small { width: 100%; color: #b6aacb; }
 .group-title[data-role] { background: #151226bb; color: #c6c6d2; font-size: 12px; padding: 2px 7px; border-radius: 9px; overflow-wrap: anywhere; }
-.group-title[data-role="owner"] { color: #b388ff; background: #301855dc; }
+.group-title[data-role="owner"] { color: #c7a3ff; background: #301855dc; }
 .group-title[data-role="admin"] { color: #ffad55; background: #46271bdc; }
-.group-author { background: transparent; border: none; cursor: pointer; font: inherit; font-size: 14px; text-align: left; margin-bottom: 5px; overflow-wrap: anywhere; }
+.sent .group-title[data-role="owner"] { color: #f5edff; background: #3d2566; }
+.group-author { background: transparent; border: none; cursor: pointer; font: inherit; font-size: 14px; text-align: left; margin-bottom: 5px; overflow-wrap: anywhere; width: 100%; }
+.group-author .group-title { margin-left: auto; }
 .sent .group-author strong { color: white; }
 .avatar.group-avatar, .chat-header-avatar.group-avatar, #groupDialog .group-avatar {
     display: grid;
@@ -98,7 +100,18 @@
     #groupDialog header { position: static; padding: 10px 0; }
     #groupDialog { scroll-padding-top: 10px; }
 }
-.group-event { align-self: center; color: #c5b5df; font-size: 13px; text-align: center; overflow-wrap: anywhere; margin: 7px; }
+.group-event {
+    align-self: center;
+    max-width: 100%;
+    margin: 7px;
+    padding: 6px 22px;
+    border-radius: 60px;
+    background: rgba(41, 31, 72, 0.7);
+    color: #cbbcf5;
+    font-size: 12px;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
 .group-time { float: right; color: #ae9fc7; font-size: 12px; font-weight: normal; margin-left: 6px; }
 .chat-header-status .status-dot[hidden] { display: none; }
 .group-avatar + .chat-header-info { min-width: 0; }

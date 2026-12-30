@@ -23,7 +23,9 @@ document.addEventListener('keydown', function(e) {
     if (e.key === 'Escape' && dom.createChatOverlay.classList.contains('open')) closeCreateChat();
 });
 
-dom.addChatBtn.addEventListener('click', openCreateChat);
+dom.addChatBtn.addEventListener('click', () => {
+    showToast('Добавить группу чатов — в разработке', 'info');
+});
 
 // ------------------------------------------------------------
 // 13. ЛОГИКА СОЗДАНИЯ ЧАТА (рекомендации приходят из БД)
