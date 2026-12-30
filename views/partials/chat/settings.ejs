@@ -19,17 +19,20 @@
             Кастомизация интерфейса
             <svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg>
         </button>
+        <button id="deleteAccount">Удалить аккаунт</button>
     </section>
     <section id="settingsThemes" hidden>
         <h3>Темы оформления</h3>
         <ul>
             <% for (const [id, name] of [['dark','Тёмная космическая'], ['light','Светлая космическая'], ['glass','Стекло'], ['alien','Инопланетянская']]) { %>
                 <li class="theme-<%= id %>">
-                    <div class="theme-preview" aria-hidden="true"></div>
-                    <strong><%= name %></strong>
-                    <small><%= id === 'dark' ? 'Активна' : 'В разработке' %></small>
+                    <button type="button" data-choice="<%= id %>" aria-pressed="<%= id === theme %>">
+                        <span class="theme-preview" aria-hidden="true"></span>
+                        <strong><%= name %></strong>
+                    </button>
                 </li>
             <% } %>
         </ul>
+        <p id="themeStatus" role="status"></p>
     </section>
 </dialog>

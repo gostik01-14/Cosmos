@@ -27,6 +27,10 @@ function renderMessages(chatId) {
     }
 
     dom.chatHeaderName.textContent = chat.display_name || 'Без имени';
+    const deleted=peerLogin(chat).startsWith('deleted-');
+    dom.messageInput.disabled=dom.sendBtn.disabled=deleted;
+    if (!dom.messageInput.dataset.placeholder) dom.messageInput.dataset.placeholder=dom.messageInput.placeholder;
+    dom.messageInput.placeholder=deleted ? 'Аккаунт удалён' : dom.messageInput.dataset.placeholder;
     updateHeaderStatus();
     // При перерисовке кнопки заменяются, даже если сообщение осталось в чате.
     const focused = container.querySelector('.message button:focus');
@@ -64,7 +68,7 @@ function renderMessages(chatId) {
         if (msg.system) {
             const event = document.createElement('div');
             event.className = 'group-event';
-            event.textContent = msg.text;
+            event.textContent = msg.text.replace(/@deleted-\d+/g,'Удалённый аккаунт');
             event.dataset.msgId = msg.id;
             container.appendChild(event);
             return;
@@ -101,7 +105,8 @@ function renderMessages(chatId) {
             const fw = document.createElement('button');
             fw.type = 'button';
             fw.className = 'msg-forward';
-            fw.textContent = 'Переслано от ' + (msg.forward.author === state.currentUser ? 'Вас' : msg.forward.author);
+            fw.textContent = 'Переслано от ' + (msg.forward.author === state.currentUser ? 'Вас' :
+                msg.forward.author.startsWith('deleted-') ? 'удалённого аккаунта' : msg.forward.author);
             fw.addEventListener('click', e => {
                 if (state.selected.size) return;
                 e.stopPropagation();
@@ -121,6 +126,14 @@ function renderMessages(chatId) {
             const timeEl = document.createElement('div');
             timeEl.className = 'message-time';
             timeEl.textContent = new Date(msg.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            if (msg.edited) {
+                const stamp=document.createElement('button');
+                stamp.className='edit-stamp';
+                stamp.textContent='изменено';
+                stamp.title='Изменено: '+new Date(msg.edited).toLocaleString('ru-RU');
+                stamp.onclick=e=>{e.stopPropagation(); showToast(stamp.title,'info');};
+                timeEl.prepend(stamp,' ');
+            }
             footer.appendChild(timeEl);
         }
         const menu = document.createElement('button');
@@ -184,6 +197,6 @@ function sendMessage(text) {
     if (!chat) return;
     if (!text.trim()) return;
     // третий аргумент - id сообщения, на которое отвечаем (цитату сервер берёт из БД сам)
-    socket.emit('message', text, chat.name, state.replyTo ? state.replyTo.id : undefined);
+    socket.emit('message', text, chat.name, state.replyTo ? state.replyTo.id : undefined,chat.id);
     clearReply();
 }

@@ -145,6 +145,7 @@ function groupAction(login, input) {
             audit({target});
             break;
         case 'transfer':
+            check(this.getUserInfo(target)?.is_active,'Пользователь недоступен');
             setRole(uid,'member');
             setRole(tid,'owner');
             event(`передаёт владение группой @${target}`);

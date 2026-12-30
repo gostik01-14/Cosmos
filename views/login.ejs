@@ -71,6 +71,9 @@
                 <a href="/forgot-password">Забыли пароль?</a>
             </div>
 
+            <% if (String(error_msg).includes('Удаление запланировано')) { %>
+                <label><input type="checkbox" name="restore" value="yes"> Отменить удаление аккаунта и войти</label>
+            <% } %>
             <button type="submit" class="btn btn-primary btn-block" id="submitBtn">
                 <span>Войти</span>
                 <span class="spinner" aria-hidden="true"></span>

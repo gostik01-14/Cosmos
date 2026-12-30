@@ -15,7 +15,7 @@ function fixture(t) {
 test('registration, public fields, duplicate chats and rollback', t => {
     const store = fixture(t);
     assert.deepEqual(store.getTags('alice'),['Все чаты']);
-    assert.deepEqual(Object.keys(store.publicProfile('BOB')).sort(),['created','name','username']);
+    assert.deepEqual(Object.keys(store.publicProfile('BOB')).sort(),['bio','created','name','username']);
     assert.equal(store.findUserByLoginOrEmail('ALICE@example.test').username,'alice');
     assert.equal(store.createChat('bob','alice'),null);
     assert.throws(() => store.createChat('alice','unknown'));

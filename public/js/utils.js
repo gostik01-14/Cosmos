@@ -14,7 +14,7 @@ function getChat(id) {
 }
 
 function getLastMessage(chat) {
-    if (chat?.preview) return chat.preview;
+    if (chat && 'preview' in chat) return chat.preview;
     if (!chat || !chat.messages || chat.messages.length === 0) return null;
     return chat.messages[chat.messages.length - 1];
 }
@@ -31,6 +31,7 @@ function isPeerOnline(chat) {
 
 // Как подписать автора в ответе: себя - «Вы», собеседника - его имя в чате
 function authorLabel(chat, author) {
+    if (author?.startsWith('deleted-')) return 'Удалённый аккаунт';
     if (chat?.group && author !== state.currentUser) return chat.group.members.find(m => m.login === author)?.name || author;
     return author === state.currentUser ? 'Вы' : ((chat && chat.display_name) || author || '');
 }

@@ -121,8 +121,7 @@
 .messages-container {
     --avatar-size: 40px;
     --avatar-space: calc(var(--avatar-size) + 9px);
-    background: url('/images/space-icons/pattern.svg') center / 670px auto,
-        radial-gradient(ellipse at top left, #21133c, #100b20 65%, #130d27);
+    background: var(--pattern) center / 670px auto, var(--wallpaper);
     flex: 1;
     padding: 24px 28px;
     overflow-y: auto;

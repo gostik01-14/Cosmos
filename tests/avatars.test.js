@@ -30,7 +30,7 @@ test('v2 snapshot, existing accounts and chats survive upgrade and restart',t =>
     old.close();
     for (let i=0;i<2;i++) {
         const db = new Database(file);
-        assert.equal(db.db.prepare('PRAGMA user_version').get().user_version,3);
+        assert.equal(db.db.prepare('PRAGMA user_version').get().user_version,5);
         assert.equal(db.db.prepare('SELECT avatar FROM users WHERE username=?').get('alice').avatar,null);
         assert.equal(db.groupInfo('group:example').avatar,null);
         db.close();

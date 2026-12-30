@@ -1,0 +1,245 @@
+/* The server sets data-theme before the first paint. */
+:root {
+    --page: #09050f;
+    --shell: #0c0716;
+    --rail: #080410;
+    --sidebar: #0c0716;
+    --chat: #110a1f;
+    --popup: #120b22;
+    --panel: #191524;
+    --panel-line: #393048;
+    --line: #ffffff12;
+    --tile: #ffffff05;
+    --hover: #9161fd15;
+    --text: #edeef2;
+    --dialog-text: #f7f4ff;
+    --accent: #ac88ff;
+    --focus: #b79cff;
+    --primary: #7246d5;
+    --on-primary: white;
+    --received: #1a1230;
+    --sent: linear-gradient(150deg, #6a46c4, #4a2f94);
+    --sent-text: #edeef2;
+    --pattern: url('/images/space-icons/pattern.svg');
+    --wallpaper: radial-gradient(ellipse at top left, #21133c, #100b20 65%, #130d27);
+}
+
+:root[data-theme="light"] {
+    color-scheme: light;
+    --page: #f0f2ff;
+    --rail: #ebeaff;
+    --panel: #fff;
+    --chat: #fafaff;
+    --line: #dcdff1;
+    --tile: #f0f1fc;
+    --hover: #e5e5ff;
+    --text: #201e3b;
+    --muted: #575679;
+    --accent: #5c40bb;
+    --primary: #6245c5;
+    --online: #087052;
+    --danger: #b41a45;
+    --received: white;
+    --sent: linear-gradient(135deg, #6850c8, #5035aa);
+    --sent-text: white;
+    --wallpaper: linear-gradient(135deg, #dcdfff, #e0efff 60%, #eee6ff);
+}
+
+:root[data-theme="glass"] {
+    color-scheme: dark;
+    --page: radial-gradient(ellipse at 8% 90%, #b04288, transparent 53%),
+        radial-gradient(ellipse at 95% 4%, #168b9f, transparent 55%),
+        linear-gradient(135deg, #473e98, #341d66 56%, #803e83);
+    --rail: #0c123580;
+    --panel: #171635d9;
+    --chat: #15143168;
+    --line: #ffffff38;
+    --tile: #13163777;
+    --hover: #ffffff24;
+    --text: #fff;
+    --muted: #e1defa;
+    --accent: #a7f5ff;
+    --primary: #bbebff;
+    --on-primary: #10214a;
+    --online: #85ffcd;
+    --danger: #ffb8c8;
+    --received: #1f2148b8;
+    --sent: linear-gradient(135deg, #643fa3cf, #393784cf);
+    --sent-text: white;
+    --pattern: none;
+    --wallpaper: linear-gradient(140deg, #ffffff0a, #e389ff25);
+    --shell: transparent;
+    --sidebar: #18173569;
+}
+
+:root[data-theme="alien"] {
+    color-scheme: dark;
+    --page: #031110;
+    --rail: #031512;
+    --panel: #0a2421;
+    --chat: #071e1b;
+    --line: #235049;
+    --tile: #123731;
+    --hover: #1b4b40;
+    --text: #edfff8;
+    --muted: #abd1c4;
+    --accent: #70ffb1;
+    --primary: #67ec99;
+    --on-primary: #05271e;
+    --online: #56fdd9;
+    --danger: #ff9eaf;
+    --received: #143d34;
+    --sent: linear-gradient(140deg, #87ffab, #43d9ad);
+    --sent-text: #052b20;
+    --pattern: url('/images/alien.svg');
+    --wallpaper: radial-gradient(ellipse at top right, #113b34, #061d1b 60%, #041412);
+}
+
+:root:is([data-theme="light"], [data-theme="alien"]) {
+    --shell: var(--page);
+    --sidebar: var(--panel);
+}
+
+/* Preserve the original component colours in the default dark theme. */
+:root[data-theme]:not([data-theme="dark"]) {
+    --dialog-text: var(--text);
+    --panel-line: var(--line);
+    --popup: var(--panel);
+    --focus: var(--accent);
+    accent-color: var(--primary);
+
+    & ::selection { color: var(--on-primary); background: var(--primary); }
+    & ::-webkit-scrollbar-track { background: var(--tile); }
+    & ::-webkit-scrollbar-thumb { background: var(--muted); }
+    & :focus-visible { outline-color: var(--focus); }
+    & :is(.group-title .brand, .chat-header-name, .profile-name, .modal-username, .create-chat-title) {
+        background-image: linear-gradient(115deg, var(--text), var(--accent));
+    }
+    & :is(.chat-header, .modal-user, .settings-account, .profile-card, .create-chat-card,
+        .chat-menu-dropdown, .modal-card, .modal-menu-item .icon-wrap, .reply-bar, .select-bar,
+        .group-icon, .group-item.add-chat .group-icon) { border-color: var(--line); }
+    & :is(.groups-divider, .modal-divider, .create-chat-divider) { background: var(--line); }
+    & :is(.menu-btn, .group-icon, .chats-count, .chat-empty span, .messages-hint span,
+        .chat-header .nav-btn-back, .reply-bar, .select-bar, .select-bar button, .profile-close,
+        .profile-field, .modal-menu-item .icon-wrap, .info-dialog button,
+        .create-chat-user-item .user-add-btn) {
+        background: var(--tile);
+        color: var(--text);
+        border-color: var(--line);
+    }
+    & :is(.group-item.active, .group-item:hover, .group-item.add-chat:hover) .group-icon,
+    & :is(.chat-item:hover, .menu-btn:hover, .chat-menu-dropdown button:hover,
+        .msg-context button:hover, .reply-bar-close:hover, .select-bar button:hover,
+        .chat-menu-toggle:hover, .modal-menu-item:hover, .modal-menu-item:hover .icon-wrap,
+        .chat-header .nav-btn-back:hover, .create-chat-user-item:hover, .user-add-btn:hover,
+        #settingsDialog button:hover) {
+        background: var(--hover);
+        color: var(--text);
+        border-color: var(--accent);
+    }
+    & :is(.group-label, .chat-item .chat-preview, .loading, .chat-menu-toggle,
+        .chat-header-status.offline, .message-time, .group-time, .reply-bar-text,
+        .reply-bar-close, .profile-field .label, .modal-title, .modal-close,
+        .modal-menu-item .item-arrow, .create-chat-close, .create-chat-users-label,
+        .create-chat-user-item .user-login, .create-chat-empty, .member small,
+        .info-dialog label, .info-dialog p, #peerPresence, #settingsLogin,
+        #settingsThemes h3, #settingsHome .i:last-child, #myBio, #peerBio) { color: var(--muted); }
+    & :is(.group-item.active .group-label, .group-item:hover .group-label, .select-bar-count,
+        .msg-context-head, .msg-forward, .msg-reply-author, .reply-bar-author, .profile-username .value,
+        .modal-menu-item:hover .item-arrow, .create-chat-title .i, .forward-item summary,
+        #peerNotice, #settingsDialog .i, #peerLogin) { color: var(--accent); }
+    & :is(.chat-menu-dropdown button, .msg-context button, .modal-menu-item, .profile-field .value,
+        .create-chat-user-item .user-name, .msg-reply-text) { color: var(--text); }
+    & :is(.chat-header-status:not(.offline), .profile-status, #peerPresence.online,
+        .create-chat-toast .toast-icon .i, .create-chat-user-item .user-add-btn.added) { color: var(--online); }
+    & :is(.search-input, .message-input, .create-chat-search, .info-dialog input, .info-dialog textarea,
+        #groupDialog input:not([type=checkbox]), #groupDialog textarea) {
+        background: var(--tile);
+        color: var(--text);
+        border-color: var(--line);
+        caret-color: var(--accent);
+        &:focus { border-color: var(--focus); background: var(--panel); }
+        &::placeholder { color: var(--muted); opacity: 1; }
+    }
+    & :is(.send-btn, .create-chat-add-btn, .app-logo, .info-dialog .primary, #editProfile,
+        #peerDialog #peerStart, #groupDialog .primary:enabled, #avatarDialog .primary) {
+        background: var(--primary);
+        color: var(--on-primary);
+        &:hover { filter: brightness(1.08); }
+    }
+    & :is(.chat-item .avatar:not(.group-avatar), .chat-header-avatar:not(.group-avatar),
+        .modal-avatar, .profile-avatar, #settingsAvatar) {
+        background: var(--primary);
+        color: var(--on-primary);
+        border-color: var(--line);
+        box-shadow: none;
+    }
+    & :is(.date-divider span, .group-event, .chat-area .page-status, .msg-context,
+        .create-chat-toast, .info-dialog, #groupDialog, #groupDialog header, #avatarDialog) {
+        background: var(--panel);
+        color: var(--text);
+        border-color: var(--line);
+    }
+    & .profile-card { background: var(--pattern) center top / 480px auto, var(--panel); }
+    & .msg-reply { border-color: currentColor; background: color-mix(in srgb, currentColor 9%, transparent); }
+    & .msg-reply:hover { background: color-mix(in srgb, currentColor 16%, transparent); }
+    & .reply-bar { border-left-color: var(--accent); }
+    & .message.sent {
+        --muted: var(--sent-text);
+        --accent: var(--sent-text);
+        & :is(.msg-reply-text, .group-author strong) { color: var(--sent-text); }
+    }
+    & #groupDialog {
+        color-scheme: inherit;
+        & :is(p, .field-caption, .compact, .chips button, label:has(:checked)) { color: var(--text); }
+        & label { border-color: var(--line); }
+        & :is(label, button):hover { background: var(--hover); }
+        & input[type=checkbox] { accent-color: var(--primary); }
+    }
+    & :is(#groupDialog, #avatarDialog) button:not(.primary, .group-avatar) {
+        background: var(--tile);
+        color: var(--text);
+        &:enabled:hover { background: var(--hover); }
+    }
+    & #avatarDialog input[type=range] { accent-color: var(--primary); }
+    & [data-manage="edit"]::after { background-color: #375083; border-color: var(--panel); }
+    & :is(.modal-menu-item.logout, .modal-menu-item.logout .icon-wrap, .chat-menu-dropdown .delete-btn,
+        .msg-context button.group-delete, .msg-context .remove-action, .info-dialog [role=alert],
+        #settingsHome #deleteAccount, #selectDelete, #avatarDialog p:not(:empty), #groupDialog .warning,
+        #groupDialog button.danger, #avatarDialog button.danger) { color: var(--danger); }
+    & :is(#avatarDialog, #groupDialog) button.danger:not(.primary) { color: var(--danger); }
+    & .info-dialog .danger { color: white; background: #962e51; }
+}
+
+:root[data-theme="light"] {
+    & .received .group-author strong { color: var(--accent); }
+    & .chat-header-status.offline .status-dot { background: var(--muted); }
+    & .status-dot { background: var(--online); }
+    & .create-chat-user-item .user-avatar { background: #211c3b !important; }
+    & :is(.modal-card, .create-chat-card, .profile-card, dialog, .msg-context, .chat-menu-dropdown) {
+        box-shadow: 0 16px 60px #24224b33;
+    }
+}
+
+:root[data-theme="glass"] {
+    & .app-shell > :is(.groups-panel, .sidebar, .chat-area),
+    & :is(dialog, .modal-card, .profile-card, .create-chat-card, .msg-context, .chat-menu-dropdown) {
+        backdrop-filter: blur(20px) saturate(125%);
+    }
+    & .message { box-shadow: inset 0 0 0 1px #fff3, 0 5px 16px #10082d21; }
+}
+@supports not (backdrop-filter: blur(1px)) {
+    :root[data-theme="glass"] { --panel: #191937; --sidebar: #201d49; }
+}
+:root[data-theme="alien"] {
+    & :is(.send-btn, .app-logo, .group-item.active .group-icon, .message.sent) {
+        box-shadow: 0 0 18px #59ffa627;
+    }
+    & .group-title .brand { filter: drop-shadow(0 0 8px #59ffa646); }
+}
+@media (prefers-reduced-motion: no-preference) {
+    ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .3s; }
+    .app-shell, .chat-header, .message-input-container, .message, .messages-container, #settingsThemes h3 {
+        transition: background-color .3s, color .3s, border-color .3s;
+    }
+}

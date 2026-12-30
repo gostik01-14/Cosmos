@@ -73,12 +73,12 @@ function renderChatList() {
 
         // Поиск по имени
         const name = (chat.display_name || '').toLowerCase();
-        if (filter && !name.includes(filter)) return;
+        if (filter && !name.includes(filter) && !peerLogin(chat).includes(filter)) return;
 
         count++;
 
         const last = getLastMessage(chat);
-        const preview = last ? last.text : 'Нет сообщений';
+        const preview = last?.system ? last.text.replace(/@deleted-\d+/g,'Удалённый аккаунт') : last ? last.text : 'Нет сообщений';
 
         const label = document.createElement('div');
         label.className = 'chat-item';

@@ -101,7 +101,7 @@ const groupUI = (() => {
             else openPeer(login);
         },'group-author');
         el.style.color = colorFor(login);
-        identity(el,m || {name:login,role:'member'});
+        identity(el,m || {name:authorLabel(chat,login),role:'member'});
         return el;
     }
     function picker(chat, selected=new Set(), draft={}) {
@@ -216,10 +216,11 @@ const groupUI = (() => {
         search.oninput();
         if (actor.role === 'owner') {
             dialog.append(button('Удалить группу',() => {
-                if (confirm(`Удалить «${chat.display_name}» и всю историю для всех участников?`)) submit(chat,'delete',{confirm:true});
+                information.confirm(`Удалить «${chat.display_name}»?`,()=>submit(chat,'delete',{confirm:true}),
+                    'Вся история будет удалена для всех участников.');
             },'danger'));
         } else dialog.append(button('Покинуть группу',() => {
-            if (confirm('Покинуть группу? Доступ к истории будет закрыт.')) submit(chat,'leave');
+            information.confirm('Покинуть группу?',()=>submit(chat,'leave'),'Доступ к истории будет закрыт.','Покинуть');
         },'danger'));
     }
     function memberPage(chat,m) {
@@ -234,7 +235,7 @@ const groupUI = (() => {
         const action = (key,text,handler) => {
             if (!policy.can(actor,key,m)) return;
             dialog.append(button(text,handler || (() => {
-                if (confirm(`${text} — @${target}?`)) submit(chat,key,{target});
+                information.confirm(`${text} — @${target}?`,()=>submit(chat,key,{target}),'','Подтвердить');
             }),handler ? '' : 'danger'));
         };
         action('title','Изменить звание',() => {
@@ -284,7 +285,7 @@ const groupUI = (() => {
         if (!policy.can(me(chat),'moderate',author)) return;
         dom.msgContext.append(button('Удалить для всех',() => {
             closeMsgContext();
-            if (confirm('Удалить сообщение для всех?')) submit(chat,'moderate',{messageId:id});
+            information.confirm('Удалить сообщение для всех?',()=>submit(chat,'moderate',{messageId:id}));
         },'group-delete'));
     }
     socket.on('group_update',data => {
@@ -330,6 +331,7 @@ const groupUI = (() => {
     });
     socket.on('loadData',() => {
         if (dialog.open && active != null && !getChat(active)) close();
+        else if (dialog.open && active != null && !editingDetails) open(getChat(active));
     });
     return {create:() => picker(null),open,avatar,author,moderation};
 })();

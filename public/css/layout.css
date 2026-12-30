@@ -49,7 +49,7 @@
 
 /* ===== ЕДИНОЕ ПЛОСКОЕ ОКНО НА ВЕСЬ ЭКРАН (без стекла и скруглений) ===== */
 html, body { height: 100%; }
-body { background: #09050f; height: 100vh; height: 100dvh; }
+body { background: var(--page); color: var(--text); height: 100vh; height: 100dvh; }
 .app-container {
     height: 100vh;
     height: 100dvh;
@@ -64,7 +64,7 @@ body { background: #09050f; height: 100vh; height: 100dvh; }
     position: relative;
     overflow: hidden;
     border-radius: 0;
-    background: #0c0716;
+    background: var(--shell);
 }
 .app-shell > .groups-panel,
 .app-shell > .sidebar,
@@ -78,15 +78,15 @@ body { background: #09050f; height: 100vh; height: 100dvh; }
 .app-shell > .groups-panel {
     width: 116px;
     padding: 18px 0;
-    background: #080410;
-    border-right: 1px solid rgba(255, 255, 255, 0.07);
+    background: var(--rail);
+    border-right: 1px solid var(--line);
 }
 .app-shell > .sidebar {
     width: 400px;
-    background: #0c0716;
-    border-right: 1px solid rgba(255, 255, 255, 0.07);
+    background: var(--sidebar);
+    border-right: 1px solid var(--line);
 }
-.app-shell > .chat-area { background: #110a1f; }
+.app-shell > .chat-area { background: var(--chat); }
 .group-icon { width: 52px; height: 52px; border-radius: 18px; }
 .group-icon svg { width: 24px; height: 24px; }
 .group-label { font-size: 12px; }
@@ -136,7 +136,7 @@ body { background: #09050f; height: 100vh; height: 100dvh; }
         radial-gradient(ellipse at top, #362255, #161024 70%);
 }
 .modal-card, .create-chat-card, .chat-menu-dropdown {
-    background: #120b22;
+    background: var(--popup);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
 }
@@ -147,8 +147,8 @@ body { background: #09050f; height: 100vh; height: 100dvh; }
     border-right: 1px solid rgba(255, 255, 255, 0.08);
     box-shadow: 12px 0 40px rgba(0, 0, 0, 0.6);
 }
-.message.received { background: #1a1230; border: 1px solid rgba(255, 255, 255, 0.07); }
-.message.sent { background: linear-gradient(150deg, #6a46c4, #4a2f94); box-shadow: none; }
+.message.received { background: var(--received); border: 1px solid var(--line); }
+.message.sent { background: var(--sent); color: var(--sent-text); box-shadow: none; }
 
 /* Меню на компьютере: просторнее, «Выйти» внизу */
 .modal-menu { gap: 8px; }
@@ -162,10 +162,8 @@ body { background: #09050f; height: 100vh; height: 100dvh; }
     .app-shell > .sidebar {
         left: 78px;
         width: calc(100% - 78px);
-        background: #0c0716;
         border-right: 0;
     }
-    .app-shell > .chat-area { background: #110a1f; }
     .menu-btn { width: 46px; height: 46px; border-radius: 16px; margin-bottom: 6px; }
     .menu-btn .i { width: 24px; height: 24px; }
     .group-icon { width: 44px; height: 44px; border-radius: 16px; }

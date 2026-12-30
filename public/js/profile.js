@@ -24,15 +24,6 @@ document.addEventListener('keydown', function(e) {
     if (e.key === 'Escape') closeMenu();
 });
 
-// Удаление чата
-dom.deleteChatBtn.addEventListener('click', function() {
-    const chat = getChat(state.currentChatId);
-    if (!chat || chat.group) return;
-    if (!confirm(`Удалить чат "${chat.display_name}"?`)) return;
-    socket.emit('delete_chat', { name: chat.name });
-    closeMenu();
-});
-
 // Боковое меню (логотип)
 function openModal() {
     dom.modalOverlay.classList.add('open');
@@ -64,6 +55,7 @@ function registrationDate(created) {
 
 function renderProfile(p) {
     state.profile = p;
+    $('#myBio').textContent=p.bio || '';
     if (settingsDialog.open) renderSettingsAccount();
     const name = p.displayName || p.username || 'Космический странник';
     dom.modalUsername.textContent = name;

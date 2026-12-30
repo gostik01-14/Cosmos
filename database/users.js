@@ -27,6 +27,13 @@ function getRecommendations({ exclude, query, limit }) {
 
 module.exports = {
     DEFAULT_TAG, registerUser, getRecommendations,
+    getTheme(id) {
+        return this.db.prepare('SELECT theme FROM users WHERE id=?').get(id)?.theme ?? 'dark';
+    },
+    setTheme(id, theme) {
+        if (!['dark', 'light', 'glass', 'alien'].includes(theme)) return false;
+        return this.db.prepare('UPDATE users SET theme=? WHERE id=? AND is_active=1').run(theme, id).changes === 1;
+    },
     findUserByLoginOrEmail(login) {
         const key = normalize(login);
         return this.db.prepare('SELECT * FROM users WHERE (username=? OR email=?) AND is_active=1').get(key,key);
@@ -35,11 +42,11 @@ module.exports = {
         this.db.prepare('UPDATE users SET last_login=CURRENT_TIMESTAMP WHERE id=?').run(id);
     },
     getUserInfo(login) {
-        return this.db.prepare(`SELECT id,display_name,username,email,created_at,last_login,is_active
+        return this.db.prepare(`SELECT id,display_name,username,email,created_at,last_login,is_active,bio,revision,session_version
             FROM users WHERE username=?`).get(normalize(login));
     },
     publicProfile(login) {
-        return this.db.prepare(`SELECT username,display_name AS name,created_at AS created
+        return this.db.prepare(`SELECT username,display_name AS name,created_at AS created,bio
             FROM users WHERE username=? AND is_active=1`).get(normalize(login));
     },
     userExists(login) { return !!this.publicProfile(login); },

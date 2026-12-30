@@ -61,6 +61,7 @@ function openMsgContext(x, y, fromButton = false) {
 
     const m = dom.msgContext;
     groupUI.moderation(getChat(state.currentChatId), n ? null : ctxMsgId);
+    information.menu(targetMessages());
     m.classList.add('open');
     const r = m.getBoundingClientRect();
     m.style.left = Math.max(8, Math.min(x, window.innerWidth - r.width - 8)) + 'px';
@@ -176,7 +177,8 @@ function refreshForwardList() {
 
 function renderForwardList() {
     const q = dom.forwardSearch.value.toLowerCase().trim();
-    const list = state.chats.filter(c => !q || (c.display_name || '').toLowerCase().includes(q));
+    const list = state.chats.filter(c => !peerLogin(c).startsWith('deleted-') &&
+        (!q || (c.display_name || '').toLowerCase().includes(q) || peerLogin(c).includes(q)));
     if (list.length === 0) {
         dom.forwardList.innerHTML = `<div class="create-chat-empty">${icon('search')} Чатов не найдено</div>`;
         return;
@@ -184,7 +186,7 @@ function renderForwardList() {
     dom.forwardList.innerHTML = list.map(c => {
         const name = c.display_name || 'Без имени';
         const color = colorFor(c.group ? c.name : peerLogin(c) || name);
-        let detail = '';
+        let detail = `<small>@${escapeHtml(peerLogin(c))}</small>`;
         if (c.group) {
             const others = c.group.members.filter(m => m.login !== state.currentUser)
                 .map(m => '@' + escapeHtml(m.login));
@@ -233,7 +235,7 @@ function forwardTo(chatId) {
     if (!from || !to || forwardIds.length === 0) return;
     // сервер сам берёт текст и автора из БД и отправляет сообщения по порядку
     if (!socket.connected) return closeForward();
-    socket.emit('forward', { from: from.name, to: to.name, ids: forwardIds, members:forwardMembers.get(to.id) });
+    socket.emit('forward', { from: from.name, to: to.name, targetId:to.id, ids: forwardIds, members:forwardMembers.get(to.id) });
     closeForward();
 }
 

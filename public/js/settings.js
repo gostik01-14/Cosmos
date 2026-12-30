@@ -1,5 +1,66 @@
 const settingsDialog = $('#settingsDialog');
 
+// Keep only the latest local choice while a save is in flight.
+const themeButtons = [...document.querySelectorAll('#settingsThemes [data-choice]')];
+let savedTheme = document.documentElement.dataset.theme;
+let pendingTheme = null;
+let savingTheme = false;
+
+function displayTheme(theme) {
+    const root = document.documentElement;
+    if (root.dataset.theme === theme) return;
+    const apply = () => {
+        // A newer click or a failed save can supersede this frame.
+        if (theme !== (pendingTheme ?? savedTheme)) return;
+        root.dataset.theme = theme;
+        for (const button of themeButtons)
+            button.setAttribute('aria-pressed', String(button.dataset.choice === theme));
+    };
+    if (document.startViewTransition && !document.hidden &&
+        matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+        // Rapid clicks can cancel the preceding animation before it starts.
+        document.startViewTransition(apply).ready.catch(error => {
+            if (error.name !== 'AbortError') console.warn('Анимация темы пропущена:', error);
+        });
+    } else apply();
+}
+
+function saveTheme() {
+    if (savingTheme) return;
+    const choice = pendingTheme;
+    if (!socket.connected) {
+        pendingTheme = null;
+        displayTheme(savedTheme);
+        $('#themeStatus').textContent = 'Нет связи. Повторите выбор после подключения.';
+        return;
+    }
+    savingTheme = true;
+    socket.timeout(5000).emit('set_theme', choice, (error, ok) => {
+        savingTheme = false;
+        if (pendingTheme !== choice) return saveTheme();
+        pendingTheme = null;
+        // The server broadcasts its authoritative value before acknowledging.
+        if (savedTheme !== choice) displayTheme(savedTheme);
+        $('#themeStatus').textContent = error || !ok ? 'Не удалось подтвердить выбор. Попробуйте ещё раз.' : '';
+    });
+}
+
+socket.on('theme_changed', theme => {
+    savedTheme = theme;
+    if (!pendingTheme) {
+        displayTheme(theme);
+        $('#themeStatus').textContent = '';
+    }
+});
+for (const button of themeButtons) {
+    button.onclick = () => {
+        pendingTheme = button.dataset.choice;
+        displayTheme(pendingTheme);
+        $('#themeStatus').textContent = 'Сохранение…';
+        saveTheme();
+    };
+}
+
 function renderSettingsAccount() {
     const login = state.profile?.username || state.currentUser;
     const name = state.profile?.displayName || login || 'Космический странник';

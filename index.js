@@ -55,6 +55,10 @@ const sessionMiddleware = session({
     },
 });
 app.use(sessionMiddleware);
+app.use((req,res,next)=>{
+    if (req.session.user && !db.validSession(req.session.user)) delete req.session.user;
+    next();
+});
 app.use(flash());
 
 // ---------- CSRF ----------
@@ -191,7 +195,7 @@ function guarded(socket, allow, handler) {
         }
         socket.request.session.reload((err) => {
             const user = !err && socket.request.session && socket.request.session.user;
-            if (!user) {
+            if (!db.validSession(user)) {
                 socket.disconnect(true);
                 return;
             }
@@ -215,9 +219,68 @@ async function sendProfile(socket, user) {
     }
 }
 
+function loadChats(socket,me) {
+    const chats=db.getChatsForUser(me);
+    for (const room of socket.rooms) if (room.startsWith('chat:')) socket.leave(room);
+    for (const chat of chats) socket.join(`chat:${chat.name}`);
+    const online=chats.map(c=>otherOf(c.name,me)).filter(p=>p && isOnline(p));
+    socket.emit('loadData',{chats,username:me,online});
+    socket.emit('loadTags',{tags:db.getTags(me)});
+}
+
+function refreshContacts(user) {
+    const peers=db.db.prepare(`SELECT DISTINCT u.username FROM chat_members m JOIN users u ON u.id=m.user_id
+        WHERE m.active=1 AND m.chat_id IN (SELECT chat_id FROM chat_members WHERE user_id=?)`).all(user.id);
+    for (const {username} of peers) for (const socket of localSockets(`user:${username}`)) loadChats(socket,username);
+    io.to(`watch:${user.username}`).emit('profile_changed',user.username);
+}
+app.post('/api/account',rateLimit({windowMs:60000,limit:10}),require('./account')(db,validateInput,(user,action,logout,identityChanged)=>{
+    const room=`user:${user.username}`;
+    if (logout) io.in(room).disconnectSockets(true);
+    else for (const socket of localSockets(room)) sendProfile(socket,user.username);
+    if (action==='profile' && !identityChanged) io.to(`watch:${user.username}`).emit('profile_changed',user.username);
+    else if (action==='profile' || action==='delete') {
+        if (logout) io.to(`avatar:${user.username}`).emit('avatar_changed',{key:user.username,id:null});
+        refreshContacts(user);
+    }
+}));
+function expireAccounts() {
+    for (const user of db.expireAccounts()) {
+        void avatars.remove(user.username,user.avatar);
+        io.to(`avatar:${user.username}`).emit('avatar_changed',{key:user.username,id:null});
+        refreshContacts(user);
+    }
+}
+expireAccounts();
+setInterval(expireAccounts,60000).unref();
+
+function* localSockets(room) {
+    for (const id of io.sockets.adapter.rooms.get(room) || []) {
+        const socket=io.sockets.sockets.get(id);
+        if (socket) yield socket;
+    }
+}
+function deliver(name,m) {
+    const room=`chat:${name}`;
+    if (name.includes('&')) {
+        const restored=db.db.prepare(`UPDATE chat_members SET hidden=0 WHERE hidden=1
+            AND chat_id=(SELECT id FROM chats WHERE name=?) RETURNING user_id`).all(name);
+        for (const {user_id} of restored) {
+            const {username}=db.db.prepare('SELECT username FROM users WHERE id=?').get(user_id);
+            for (const s of localSockets(`user:${username}`)) loadChats(s,username);
+        }
+    }
+    if (!m.reply) return io.to(room).emit('message',{...m,chat:name});
+    for (const s of localSockets(room)) {
+        const user=s.request.session.user;
+        const member=db.membership(name,user.username);
+        if (member) s.emit('message',{...db.messageById(member.chat_id,m.id,user.id),chat:name});
+    }
+}
+
 io.on('connection', (socket) => {
     const sessUser = socket.request.session && socket.request.session.user;
-    if (!sessUser) {
+    if (!db.validSession(sessUser)) {
         socket.disconnect(true);
         return;
     }
@@ -226,6 +289,13 @@ io.on('connection', (socket) => {
 
     // Личная комната пользователя и комната сессии (для принудительного отключения при выходе)
     socket.join([`user:${me}`, `session:${socket.request.sessionID}`]);
+    socket.emit('theme_changed', db.getTheme(sessUser.id));
+    socket.on('set_theme', guarded(socket, allow, (user, theme, ack) => {
+        if (typeof ack !== 'function') return;
+        if (!db.setTheme(sessUser.id, theme)) return ack(false);
+        io.to(`user:${user}`).emit('theme_changed', theme);
+        ack(true);
+    }));
 
     // Присутствие: первое соединение пользователя - он появился в сети
     if (markOnline(me, socket.id)) broadcastPresence(me);
@@ -262,7 +332,9 @@ io.on('connection', (socket) => {
                 if (['create','add'].includes(input.action)) {
                     io.in(result.group.members.map(m => `user:${m.login}`)).socketsJoin(room);
                 }
-                io.to(room).emit('group_update',{...result,tags:[db.DEFAULT_TAG]});
+                for (const s of localSockets(room)) s.emit('group_update',{
+                    ...result,preview:db.preview(id,s.request.session.user.id),tags:[db.DEFAULT_TAG]
+                });
             }
             ack({id,name});
         } catch (err) {
@@ -289,8 +361,9 @@ io.on('connection', (socket) => {
     // --- Сообщение: автор берётся из сессии, рассылка только участникам чата ---
     socket.on(
         'message',
-        guarded(socket, allow, async (user, msg, chatName, replyTo) => {
+        guarded(socket, allow, async (user, msg, chatName, replyTo,chatId) => {
             if (typeof msg !== 'string' || typeof chatName !== 'string') return;
+            if (chatId!=null && db.membership(chatName,user)?.chat_id!==chatId) return;
             const text = msg.trim();
             if (!text || text.length > 4000) return;
             // id сообщения, на которое отвечают (необязательно)
@@ -299,15 +372,7 @@ io.on('connection', (socket) => {
             const saved = db.sendMessage(chatName, text, user, Date.now(), replyToId);
             if (!saved) return;
 
-            io.to(`chat:${chatName}`).emit('message', {
-                chat: chatName,
-                id: saved.id,
-                text,
-                author: user,
-                ts: saved.ts,
-                reply: saved.reply || null,
-                forward: null,
-            });
+            deliver(chatName,saved);
         })
     );
 
@@ -333,7 +398,8 @@ io.on('connection', (socket) => {
             const fail = (m) => socket.emit('forward_error', m);
             try {
                 if (!obj || typeof obj.from !== 'string' || typeof obj.to !== 'string' || !Array.isArray(obj.ids)) return;
-                if (!db.isParticipant(obj.from, user) || !db.isParticipant(obj.to, user)) {
+                if (!db.isParticipant(obj.from, user) || !db.isParticipant(obj.to, user) ||
+                    (obj.targetId!=null && db.membership(obj.to,user)?.chat_id!==obj.targetId)) {
                     return fail('Нет доступа к чату');
                 }
                 if (obj.ids.length > 50) return fail('За один раз можно переслать до 50 сообщений');
@@ -346,15 +412,7 @@ io.on('connection', (socket) => {
 
                 socket.emit('forwarded', { from:obj.from, count:saved.length });
                 for (const m of saved) {
-                    io.to(`chat:${obj.to}`).emit('message', {
-                        chat: obj.to,
-                        id: m.id,
-                        text: m.text,
-                        author: m.author,
-                        ts: m.ts,
-                        reply: null,
-                        forward: m.forward,
-                    });
+                    deliver(obj.to,m);
                 }
             } catch (e) {
                 console.error('forward:', e);
@@ -408,7 +466,7 @@ io.on('connection', (socket) => {
 
                 const room = `chat:${chat.name}`;
                 io.in(`user:${user}`).socketsJoin(room);
-                io.in(`user:${target}`).socketsJoin(room);
+                if (!chat.restored) io.in(`user:${target}`).socketsJoin(room);
 
                 const base = {
                     id: chat.id,
@@ -419,12 +477,12 @@ io.on('connection', (socket) => {
                 io.to(`user:${user}`).emit('chat_created', {
                     ...base,
                     initiator: socket.id,
-                    display_name: target,
+                    display_name: db.getUserInfo(target).display_name,
                     online: isOnline(target),
                 });
-                io.to(`user:${target}`).emit('chat_created', {
+                if (!chat.restored) io.to(`user:${target}`).emit('chat_created', {
                     ...base,
-                    display_name: user,
+                    display_name: db.getUserInfo(user).display_name,
                     online: isOnline(user),
                 });
                 if (typeof ack === 'function') ack(true);
@@ -435,21 +493,30 @@ io.on('connection', (socket) => {
         })
     );
 
-    // --- Удаление чата: только участник ---
-    socket.on(
-        'delete_chat',
-        guarded(socket, allow, async (user, obj) => {
-            const name = typeof obj === 'string' ? obj : obj && obj.name;
-            if (typeof name !== 'string') return;
-
-            const id = db.deleteChat(name,user);
-            if (id == null) return;
-
-            const room = `chat:${name}`;
-            if (id != null) io.in(room).emit('chat_deleted', id);
-            io.in(room).socketsLeave(room);
-        })
-    );
+    socket.on('message_action',guarded(socket,allow,(user,input,ack)=>{
+        if (typeof ack!=='function' || typeof input?.name!=='string') return;
+        if (db.membership(input.name,user)?.chat_id!==input.chatId) return ack(false);
+        const {name,action}=input;
+        const personal=`user:${user}`;
+        if (action==='clear' || action==='forget') {
+            const id=db.deleteChat(name,user,action==='forget');
+            if (!id) return ack(false);
+            if (action==='forget') {
+                io.in(personal).socketsLeave(`chat:${name}`);
+                io.to(personal).emit('chat_deleted',id);
+            } else io.to(personal).emit('messages_changed',{name,action,preview:null});
+        } else {
+            const result=db.changeMessages(user,input);
+            if (!result) return ack(false);
+            for (const s of localSockets(action==='hide' ? personal : `chat:${name}`)) {
+                const viewer=s.request.session.user.id;
+                const message=action==='edit' && db.messageById(result.chat,result.ids[0],viewer);
+                if (action==='edit' && !message) continue;
+                s.emit('messages_changed',{name,action,ids:result.ids,message,preview:db.preview(result.chat,viewer)});
+            }
+        }
+        ack(true);
+    }));
 
     // --- Профиль в реальном времени: клиент периодически запрашивает свежие данные ---
     socket.on(
@@ -465,19 +532,7 @@ io.on('connection', (socket) => {
 
     // --- Первичная загрузка ---
     sendProfile(socket, me); // данные профиля для окна «Мой профиль» в чате
-    (async () => {
-        try {
-            const chats = db.getChatsForUser(me);
-            const tags = db.getTags(me);
-            chats.forEach((c) => socket.join(`chat:${c.name}`));
-            // логины собеседников, которые сейчас в сети
-            const online = [...new Set(chats.map((c) => otherOf(c.name, me)).filter((p) => p && isOnline(p)))];
-            socket.emit('loadData', { chats, username: me, online });
-            socket.emit('loadTags', { tags });
-        } catch (e) {
-            console.error('Ошибка загрузки данных чата:', e);
-        }
-    })();
+    loadChats(socket,me);
 });
 
 // ---------- Маршруты аутентификации ----------
@@ -541,20 +596,30 @@ app.post('/login', loginLimiter, async (req, res) => {
             return res.redirect('/login');
         }
 
-        const user = await db.findUserByLoginOrEmail(login);
+        const user = db.db.prepare(`SELECT * FROM users WHERE (username=? OR email=?)
+            AND (is_active=1 OR delete_at>?)`).get(login,login,Date.now());
         // Одно и то же сообщение для "нет пользователя" и "неверный пароль" - нельзя перебирать логины
         const match = user ? await bcrypt.compare(password, user.password_hash) : false;
-        if (!match) {
+        if (!match || db.getUserInfo(user.username)?.revision!==user.revision) {
             req.flash('error_msg', 'Неверный логин или пароль');
             return res.redirect('/login');
         }
 
+        if (user.delete_at) {
+            if (req.body.restore!=='yes' || !db.restoreAccount(user)) {
+                req.flash('error_msg',`Удаление запланировано на ${new Date(user.delete_at).toLocaleString('ru-RU')}. Для отмены отметьте восстановление и войдите повторно.`);
+                return res.redirect('/login');
+            }
+            io.to(`avatar:${user.username}`).emit('avatar_changed',{key:user.username,id:user.avatar});
+            refreshContacts(user);
+        }
         await db.updateLastLogin(user.id);
 
         // Новая сессия после входа (защита от session fixation)
         await new Promise((resolve, reject) => req.session.regenerate((e) => (e ? reject(e) : resolve())));
         req.session.user = {
             id: user.id,
+            version:user.session_version,
             displayName: user.display_name,
             username: String(user.username).toLowerCase(),
             email: user.email,
@@ -585,6 +650,7 @@ app.get('/logout', doLogout); // оставлено для совместимо�
 
 // Данные профиля для шаблона и сокета (всегда свежие, из БД)
 const toProfileData = (row) => ({
+    bio:row.bio, revision:row.revision,
     id: row.id,
     displayName: row.display_name,
     username: String(row.username).toLowerCase(),
@@ -593,7 +659,8 @@ const toProfileData = (row) => ({
 });
 
 app.get('/chat', isAuthenticated, (req, res) => {
-    res.render('new_version', { title: 'Чат', user: req.session.user });
+    const user = req.session.user;
+    res.render('new_version', { title: 'Чат', user, theme: db.getTheme(user.id) });
 });
 
 // API проверки для формы регистрации: открыто, но с лимитом запросов
@@ -607,7 +674,7 @@ app.get('/api/check-email/:email', apiLimiter, async (req, res) => {
 });
 
 // ---------- Валидация ----------
-function validateInput({ displayName, login, email, password }) {
+function validateInput({ displayName, login, email, password },checkPassword=true) {
     const errors = [];
     if (!displayName || displayName.length < 2) errors.push('Имя должно содержать минимум 2 символа');
     if (displayName && displayName.length > 50) errors.push('Имя не длиннее 50 символов');
@@ -615,6 +682,7 @@ function validateInput({ displayName, login, email, password }) {
     else if (login.length > 32) errors.push('Логин не длиннее 32 символов');
     else if (!/^[a-z0-9_]+$/.test(login)) errors.push('Логин только буквы, цифры, _');
     if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.push('Некорректный email');
+    if (!checkPassword) return errors;
     if (!password || password.length < 8) errors.push('Пароль минимум 8 символов');
     else {
         if (password.length > 72) errors.push('Пароль не длиннее 72 символов');

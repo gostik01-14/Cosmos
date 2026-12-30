@@ -3,9 +3,9 @@
     width: min(440px, 94vw);
     max-height: 90dvh;
     padding: 18px;
-    color: #f7f4ff;
-    background: #191524;
-    border: 1px solid #393048;
+    color: var(--dialog-text);
+    background: var(--panel);
+    border: 1px solid var(--panel-line);
     border-radius: 24px;
     box-shadow: 0 24px 80px #05030a99;
     overflow-wrap: anywhere;
@@ -57,19 +57,43 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
 }
-#settingsThemes li {
-    display: flex;
+#settingsDialog #settingsThemes button {
+    width: 100%;
+    height: 100%;
+    position: relative;
     flex-direction: column;
+    align-items: stretch;
+    gap: 0;
     padding: 8px;
     border-radius: 16px;
-    border: 1px solid #ffffff17;
-    background: #ffffff05;
+    border: 1px solid var(--line);
+    background: var(--tile);
     font-size: 14px;
 }
 #settingsThemes strong { padding: 10px 4px 4px; font-weight: 500; }
-#settingsThemes small { margin-top: auto; padding: 0 4px 4px; color: #b2a9c6; }
-#settingsThemes .theme-dark { border-color: #ac88ff; background: #9161fd15; }
-#settingsThemes .theme-dark small { color: #cfb8ff; }
+#settingsDialog #settingsThemes button:is(:hover, [aria-pressed=true]) {
+    border-color: var(--accent);
+    background: var(--hover);
+}
+#settingsThemes [aria-pressed=true]::after {
+    content: "✓";
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: 24px;
+    line-height: 24px;
+    text-align: center;
+    font-weight: 700;
+    border-radius: 50%;
+    color: var(--on-primary);
+    background: var(--primary);
+    box-shadow: 0 0 0 2px var(--panel);
+}
+#themeStatus { font-size: 13px; margin: 10px 4px 0; min-height: 1.4em; }
+@media (prefers-reduced-motion: no-preference) {
+    #settingsThemes button { transition: transform .2s, border-color .25s, background-color .25s; }
+    #settingsThemes button:active { transform: scale(.97); }
+}
 .theme-preview {
     height: 82px;
     padding: 15px 10px;
@@ -91,9 +115,9 @@
     border-radius: 10px 10px 3px 10px;
     background: var(--outgoing, #7956d4);
 }
-.theme-light { --incoming: white; --outgoing: #9482ee; }
+.theme-light { --incoming: white; --outgoing: #674bcc; }
 .theme-light .theme-preview { background-color: #ced6ff; }
-.theme-glass { --incoming: #ffffff38; --outgoing: #e9cfff59; }
-.theme-glass .theme-preview { background: radial-gradient(circle at 20% 85%, #f280bf, transparent 60%), linear-gradient(120deg, #5942a3, #54b8cd); }
+.theme-glass { --incoming: #1f2148b8; --outgoing: #6443a6cf; }
+.theme-glass .theme-preview { background: radial-gradient(circle at 12% 90%, #b04288, transparent 64%), linear-gradient(120deg, #473e98, #168b9f); }
 .theme-alien { --incoming: #214139; --outgoing: #67ec99; }
-.theme-alien .theme-preview { background-color: #071f1e; }
+.theme-alien .theme-preview { background: #071f1e url('/images/alien.svg') center / 180px; }

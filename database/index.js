@@ -8,5 +8,5 @@ class Database {
     write(fn) { return transaction(this.db,fn); }
     close() { this.db.close(); }
 }
-Object.assign(Database.prototype, require('./users'), require('./chats'), require('./messages'), require('./groups'));
+Object.assign(Database.prototype, require('./users'), require('./chats'), require('./messages'), require('./groups'), require('./accounts'));
 module.exports = Database;

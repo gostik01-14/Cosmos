@@ -1,0 +1,37 @@
+.info-dialog {
+    margin: auto; width: min(440px, 94vw); max-height: 90dvh; overflow: auto;
+    border: 1px solid #ffffff24; border-radius: 24px; padding: 24px;
+    color: #f5f2ff; background: linear-gradient(155deg,#271b43,#120c22 60%);
+    box-shadow: 0 24px 80px #04010ccc;
+}
+.info-dialog::backdrop { background: #07040fb8; }
+.info-dialog form,.info-dialog label { display: grid; gap: 14px; min-width: 0; }
+.info-dialog label { gap: 6px; color: #d7ceee; font-size: 14px; }
+.info-dialog label[hidden] { display: none; }
+.info-dialog h2 { font-size: 21px; }
+.info-dialog p, #myBio, #peerBio { overflow-wrap: anywhere; color: #c5b9df; font-size: 14px; line-height: 1.5; }
+#myBio,#peerBio { white-space: pre-wrap; max-height: 120px; overflow: auto; width: 100%; }
+.info-dialog input,.info-dialog textarea {
+    width: 100%; min-width: 0; font: inherit; font-size: 16px; padding: 12px;
+    color: white; background: #090617aa; border: 1px solid #ffffff30; border-radius: 12px;
+    outline-color: #b79cff; resize: vertical;
+}
+.info-dialog footer { display: flex; flex-wrap: wrap; gap: 8px; }
+.info-dialog button,#editProfile {
+    flex: 1 1 auto; background: #ffffff10; color: #e8deff; cursor: pointer;
+    font: inherit; font-size: 14px; font-weight: 600; padding: 12px 16px; border: none; border-radius: 13px;
+}
+#editProfile { flex: none; margin-top: 12px; }
+.profile-card { max-height: 92dvh; overflow-y: auto; }
+.info-dialog .primary,#editProfile { background: #7047ce; color: white; }
+.info-dialog button:hover,#editProfile:hover { filter: brightness(1.2); }
+.info-dialog .danger { background: #962e51; color: white; }
+.info-dialog [role=alert],#settingsHome #deleteAccount,#selectDelete,.msg-context .remove-action { color: #ff9cb2; }
+.info-dialog [role=alert]:empty,#myBio:empty,#peerBio:empty { display: none; }
+.info-dialog button:disabled { opacity: .6; cursor: wait; }
+.edit-stamp { color: inherit; font: inherit; border: none; background: transparent; cursor: pointer; }
+.msg-context { max-height: 90dvh; overflow-y: auto; }
+@media (prefers-reduced-motion:no-preference) {
+    .info-dialog[open] { animation: info-enter .18s ease-out; }
+    @keyframes info-enter { from { opacity: 0; transform: translateY(10px); } }
+}
