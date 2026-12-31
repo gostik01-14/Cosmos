@@ -1,8 +1,8 @@
 <dialog id="settingsDialog" aria-labelledby="settingsTitle">
-    <header>
-        <button id="settingsBack" aria-label="Назад" hidden><svg class="i" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
+    <header class="window-header">
+        <button id="settingsBack" class="profile-close" aria-label="Назад" hidden><svg class="i" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
         <h2 id="settingsTitle">Настройки</h2>
-        <button id="settingsClose" aria-label="Закрыть"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button>
+        <button id="settingsClose" class="profile-close" aria-label="Закрыть"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button>
     </header>
     <section id="settingsHome">
         <div class="settings-account">
@@ -19,7 +19,7 @@
             Кастомизация интерфейса
             <svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg>
         </button>
-        <button id="deleteAccount">Удалить аккаунт</button>
+        <button id="deleteAccount"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg>Удалить аккаунт</button>
     </section>
     <section id="settingsThemes" hidden>
         <h3>Темы оформления</h3>

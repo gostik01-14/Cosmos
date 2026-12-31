@@ -1,14 +1,16 @@
     <!-- ===== ПРОФИЛЬ ===== -->
     <div class="profile-overlay" id="profileOverlay">
-        <div class="profile-card">
+        <div class="profile-card own-profile">
             <button class="profile-close" id="profileCloseBtn" aria-label="Закрыть"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button>
+            <div class="profile-content">
             <button type="button" class="profile-avatar" id="profileAvatar" aria-label="Изменить фотографию"></button>
             <div class="profile-name" id="profileName">Загрузка…</div>
             <div class="profile-status"><span class="status-dot" id="profileStatusDot"></span><span id="profileStatusText">В сети</span></div>
+            <div class="profile-field"><span class="label">О себе</span><span class="value" id="myBio">Не указано</span></div>
             <div class="profile-field"><span class="label">Почта</span><span class="value" id="profileEmail">—</span></div>
             <div class="profile-field profile-username"><span class="label">Имя пользователя</span><span class="value" id="profileUsername">—</span></div>
             <div class="profile-field"><span class="label">В Cosmos с</span><span class="value" id="profileDate">—</span></div>
-            <p id="myBio"></p>
-            <button type="button" id="editProfile">Редактировать</button>
+            </div>
+            <button type="button" id="editProfile" title="Редактировать профиль" aria-label="Редактировать профиль"><svg class="i" aria-hidden="true"><use href="#i-edit"/></svg></button>
         </div>
     </div>

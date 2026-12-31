@@ -14,7 +14,8 @@ const information=(()=>{
         status.setAttribute('role','alert');
         dialog.setAttribute('aria-label',title);
         dialog.append(form);
-        form.append(element('h2',title));
+        const header=windowHeader(element('h2',title),()=>dialog.close());
+        form.append(header);
         if (description) form.append(element('p',description));
         form.append(status,footer);
         document.body.append(dialog);
@@ -40,14 +41,14 @@ const information=(()=>{
             button.onclick=async ()=>{
                 if (!form.reportValidity()) return;
                 status.textContent='';
-                for (const b of footer.children) b.disabled=true;
+                for (const b of form.querySelectorAll('button')) b.disabled=true;
                 try {
                     const result=await fn(Object.fromEntries(new FormData(form)));
                     if (result!==false) dialog.close();
                 } catch (error) {
                     status.textContent=error.message;
                 } finally {
-                    for (const b of footer.children) b.disabled=false;
+                    for (const b of form.querySelectorAll('button')) b.disabled=false;
                 }
             };
             footer.append(button);
@@ -59,6 +60,8 @@ const information=(()=>{
             cancel.onclick=()=>dialog.close();
             footer.append(cancel);
             form.onsubmit=e=>e.preventDefault();
+            const first=form.querySelector('input:not(:disabled),textarea');
+            if (first) first.autofocus=true;
             dialog.showModal();
         }
         return {field,action,show,dialog,status};

@@ -196,7 +196,7 @@
         & :is(label, button):hover { background: var(--hover); }
         & input[type=checkbox] { accent-color: var(--primary); }
     }
-    & :is(#groupDialog, #avatarDialog) button:not(.primary, .group-avatar) {
+    & :is(#groupDialog, #avatarDialog) button:not(.primary, .group-avatar, .profile-close, .user-add-btn) {
         background: var(--tile);
         color: var(--text);
         &:enabled:hover { background: var(--hover); }

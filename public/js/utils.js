@@ -59,6 +59,23 @@ function icon(name) {
     return '<svg class="i" aria-hidden="true"><use href="#i-' + name + '"/></svg>';
 }
 
+function windowHeader(title, close, back) {
+    const header = document.createElement('header');
+    header.className = 'window-header';
+    const control = (label, symbol, action) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'profile-close';
+        button.setAttribute('aria-label', label);
+        button.innerHTML = icon(symbol);
+        button.onclick = action;
+        return button;
+    };
+    if (back) header.append(control('Назад', 'chevron-left', back));
+    header.append(title, control('Закрыть', 'close', close));
+    return header;
+}
+
 function showToast(text, iconName = 'check-circle') {
     dom.toastText.textContent = text;
     dom.toast.querySelector('.toast-icon').innerHTML = icon(iconName);

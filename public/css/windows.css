@@ -1,0 +1,237 @@
+/* Shared surfaces and controls for account and group windows. */
+:root {
+    --window-bg: var(--pattern) center top / 480px auto no-repeat, var(--panel);
+    --window-card: var(--tile);
+    --window-muted: var(--muted);
+    --window-button: var(--tile);
+    --window-icon: var(--text);
+    --window-danger: var(--danger);
+    --window-gutter: clamp(16px, 4vw, 40px);
+}
+:root[data-theme="dark"] {
+    --window-bg: var(--pattern) center top / 480px auto no-repeat,
+        radial-gradient(ellipse at top, #362255, #161024 70%);
+    --window-card: #241938;
+    --window-muted: #c0afd9;
+    --window-button: #211737;
+    --window-icon: #d3c6ee;
+    --window-danger: #ff9cb2;
+}
+:root[data-theme="glass"] { --window-card: #ffffff12; }
+:root[data-theme="light"] { --window-button: #ebeaff; }
+
+html:root[data-theme] body :is(#settingsDialog, #groupDialog, #avatarDialog, .info-dialog, .profile-card) {
+    background: var(--window-bg);
+    border: 1px solid var(--panel-line);
+    border-radius: clamp(28px, 7vw, 40px);
+    color: var(--text);
+    max-width: 96vw;
+    max-height: 92dvh;
+    overscroll-behavior: contain;
+    overflow-wrap: anywhere;
+}
+:is(#settingsDialog, #groupDialog, #avatarDialog, .info-dialog) {
+    padding: 16px var(--window-gutter) 30px;
+    width: min(580px, 96vw);
+    overflow-y: auto;
+    box-shadow: 0 30px 70px #04021666;
+}
+#groupDialog { width: min(620px, 96vw); }
+:is(#settingsDialog, #groupDialog, #avatarDialog, .info-dialog)::backdrop {
+    background: #050411a6;
+    backdrop-filter: blur(6px);
+}
+html body :is(#settingsDialog, #groupDialog, #avatarDialog, .info-dialog) .window-header {
+    position: relative;
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr) 42px;
+    gap: 8px;
+    align-items: center;
+    padding: 0;
+    margin: 0 min(0px, 20px - var(--window-gutter)) 20px;
+    background: transparent;
+    border: 0;
+}
+:is(#settingsDialog, #groupDialog, #avatarDialog, .info-dialog) .window-header h2 {
+    grid-area: 1 / 2;
+    margin: 0;
+    padding: 0;
+    text-align: center;
+    font-size: clamp(17px, 4vw, 22px);
+    line-height: 1.25;
+}
+.window-header button[aria-label="Назад"] { grid-area: 1 / 1; }
+.window-header button[aria-label="Закрыть"] { grid-area: 1 / 3; }
+.window-header button[hidden], .profile-field[hidden], #groupDialog button[hidden] { display: none; }
+
+/* Keep each overlay's existing positioning and mobile visibility rules. */
+html:root[data-theme] body :is(#settingsDialog, #groupDialog, #avatarDialog, .info-dialog,
+    .modal-card, .create-chat-card, .profile-card, .chat-header, .reply-bar, .select-bar)
+    :is(.profile-close, .modal-close, .create-chat-close, .nav-btn-back, .reply-bar-close, #selectBarCancel) {
+    width: 42px;
+    height: 42px;
+    flex: none;
+    padding: 0;
+    margin: 0;
+    border: none;
+    border-radius: 12px;
+    align-items: center;
+    justify-content: center;
+    background: var(--window-button);
+    color: var(--window-icon);
+    cursor: pointer;
+    line-height: 1;
+    & svg { width: 24px; height: 24px; color: inherit; }
+    &:hover { color: var(--accent); background: var(--window-card); }
+    &:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+}
+body :is(#settingsDialog, #groupDialog, #avatarDialog, .info-dialog) .window-header button.profile-close:not([hidden]) {
+    position: static;
+    display: grid;
+    place-items: center;
+}
+.create-chat-title { padding-inline: 44px; min-height: 36px; }
+.create-chat-card .create-chat-close { top: 16px; right: 20px; }
+@media (prefers-reduced-motion: no-preference) {
+    body :is(.profile-close,.modal-close,.create-chat-close,.nav-btn-back,.reply-bar-close,#selectBarCancel,#editProfile) {
+        transition: transform .2s, color .2s, background-color .2s;
+    }
+    body :is(.profile-close,.nav-btn-back)[aria-label="Назад"]:hover { transform: translateX(-2px); }
+    body :is(.reply-bar-close,#selectBarCancel):hover { transform: rotate(90deg); }
+    #editProfile:hover { transform: translateY(-2px); }
+    #editProfile:active { transform: scale(.94); }
+}
+@media (prefers-reduced-motion: reduce) {
+    body :is(.profile-close,.modal-close,.create-chat-close,.nav-btn-back):hover { transform: none; transition: none; }
+}
+
+/* Only the content scrolls; the pencil has its own reserved row. */
+.profile-card.own-profile { padding: 0; overflow: hidden; align-items: stretch; }
+.profile-content {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 54px var(--window-gutter) 2px;
+}
+.profile-content .profile-avatar { margin-inline: auto; }
+.own-profile .profile-close { z-index: 1; }
+.own-profile #editProfile {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    margin: 12px 22px 18px auto;
+    flex: none;
+    border: none;
+    border-radius: 50%;
+    background: var(--primary);
+    color: var(--on-primary);
+    cursor: pointer;
+    box-shadow: 0 5px 18px #08031a26;
+}
+.own-profile #editProfile .i { width: 23px; height: 23px; }
+.profile-card > .profile-field { flex-shrink: 0; }
+.profile-field:has(#myBio, #peerBio) { align-items: flex-start; }
+
+/* Account and group menus */
+#settingsDialog .settings-account {
+    flex-direction: column;
+    gap: 14px;
+    padding: 0 0 8px;
+    text-align: center;
+    border: none;
+}
+#settingsDialog #settingsAvatar, #groupDialog > button.group-avatar, #groupDialog > .member .member-photo {
+    width: clamp(88px, 24vw, 132px);
+    height: auto;
+    aspect-ratio: 1;
+    font-size: clamp(28px, 8vw, 44px);
+    margin: 0 auto 12px;
+    border: 3px solid color-mix(in srgb, var(--accent) 36%, transparent);
+}
+#settingsDialog #settingsAvatar { margin-bottom: 0; }
+#settingsName, #groupDialog .profile-name { font-size: clamp(22px,5vw,30px); }
+#groupDialog .group-count, #groupDialog > .member + p {
+    text-align: center;
+    color: var(--window-muted);
+    margin: 6px 0 18px;
+}
+#groupDialog > .member { flex-direction: column; text-align: center; }
+#groupDialog .group-description, #groupDialog .event-list .profile-field {
+    flex-direction: column;
+    align-items: start;
+    gap: 6px;
+    margin-bottom: 16px;
+}
+#groupDialog :is(.group-description,.event-list) .value {
+    white-space: pre-wrap;
+    max-width: 100%;
+    text-align: left;
+}
+html:root[data-theme] body :is(#settingsHome button, #groupDialog button.window-row, #groupDialog button.member) {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 12px;
+    padding: 16px 18px;
+    margin-top: 10px;
+    border-radius: 18px;
+    border: none;
+    min-height: 58px;
+    font-size: 16px;
+    background: var(--window-card);
+    color: var(--text);
+    & .i { color: var(--accent); width: 22px; height: 22px; }
+    & .i:last-child:not(:first-child) { margin-left: auto; color: var(--window-muted); width: 18px; }
+    &:hover { background: color-mix(in srgb, var(--window-card) 85%, var(--accent)); }
+    &:is(.danger,#deleteAccount) {
+        color: var(--window-danger);
+        margin-top: 22px;
+        background: color-mix(in srgb, var(--window-danger) 9%, var(--window-card));
+        & .i { margin-left: 0; color: inherit; width: 22px; }
+        &:hover { background: color-mix(in srgb, var(--window-danger) 16%, var(--window-card)); }
+    }
+}
+#groupDialog .member-info { flex: 1; min-width: 0; }
+#groupDialog .member-info small { display: block; margin-top: 3px; }
+#groupDialog .member-info .group-title { margin-left: 6px; }
+#groupDialog label { border-radius: 14px; background: var(--window-card); margin-top: 6px; }
+#groupDialog .event-list + p:empty { display: none; }
+#groupDialog .roster:not(.picker-list) { max-height: 56dvh; }
+#groupDialog .chips {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 44px;
+    max-height: none;
+    overflow-x: auto;
+    overflow-y: hidden;
+    color: var(--window-muted);
+    font-size: 13px;
+}
+#groupDialog .chips button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    border-radius: 30px;
+    white-space: nowrap;
+}
+#groupDialog .chips .i { width: 16px; height: 16px; }
+#groupDialog .picker-list { min-height: 68px; overscroll-behavior: contain; }
+#groupDialog .picker-list .user-avatar { margin: 0; }
+#groupDialog .picker-list .user-add-btn { min-height: 38px; justify-content: center; min-width: 116px; }
+#groupDialog .picker-list .user-add-btn.added { cursor: pointer; }
+html:root[data-theme] body #groupDialog .picker-list .user-add-btn.added {
+    border-color: var(--online, #44e6b0);
+    color: var(--online, #67e6b9);
+    background: color-mix(in srgb, var(--online, #44e6b0) 10%, var(--window-card));
+}
+#groupDialog input.create-chat-search { border-radius: 28px; }
+#groupDialog input::placeholder { color: var(--window-muted); opacity: 1; }
+:root[data-theme="dark"] .create-chat-user-item .user-login { color: var(--window-muted); }
+@media (max-width: 480px) {
+    #groupDialog .create-chat-user-item { gap: 8px; padding: 9px 2px; }
+    #groupDialog .picker-list .user-add-btn { min-width: 98px; padding: 6px 8px; }
+    #groupDialog .member-photo { margin-right: 0; }
+    .create-chat-title { font-size: 17px; }
+}

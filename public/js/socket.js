@@ -167,7 +167,10 @@ socket.on('chat_created', (newChat) => {
 
     renderChatList();
     if (newChat.initiator === socket.id) {
-        if (peerDialog.open && peerDialog.dataset.login === peer) peerDialog.close();
+        if (peerDialog.open && peerDialog.dataset.login === peer) {
+            $('#groupDialog').close();
+            peerDialog.close();
+        }
         closeCreateChat();
         selectChat(chatObj.id);
     }

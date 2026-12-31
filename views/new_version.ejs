@@ -21,6 +21,7 @@
     <link rel="stylesheet" href="/css/avatars.css">
     <link rel="stylesheet" href="/css/information.css">
     <link rel="stylesheet" href="/css/themes.css">
+    <link rel="stylesheet" href="/css/windows.css">
 
     <!-- Socket.IO -->
     <script src="/socket.io/socket.io.js">
@@ -46,10 +47,12 @@
     <%- include('partials/chat/actions') %>
     <%- include('partials/chat/peer') %>
     <dialog id="avatarDialog" aria-labelledby="avatarTitle">
-        <h2 id="avatarTitle">Фотография</h2>
+        <header class="window-header">
+            <h2 id="avatarTitle">Фотография</h2>
+            <button type="button" id="avatarCancel" class="profile-close" aria-label="Закрыть"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button>
+        </header>
         <p role="alert"></p>
         <div id="avatarActions"></div>
-        <button type="button" id="avatarCancel">Закрыть</button>
     </dialog>
     <script src="/js/chat.js"></script>
     <script src="/js/utils.js"></script>

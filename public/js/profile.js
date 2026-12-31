@@ -55,7 +55,7 @@ function registrationDate(created) {
 
 function renderProfile(p) {
     state.profile = p;
-    $('#myBio').textContent=p.bio || '';
+    $('#myBio').textContent=p.bio?.trim() || 'Не указано';
     if (settingsDialog.open) renderSettingsAccount();
     const name = p.displayName || p.username || 'Космический странник';
     dom.modalUsername.textContent = name;
@@ -82,6 +82,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) requ
 
 function openProfile() {
     requestProfile();
+    $('.profile-content').scrollTop = 0;
     dom.profileOverlay.classList.add('open');
     document.body.style.overflow = 'hidden';
 }

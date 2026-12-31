@@ -12,6 +12,7 @@ function openPeer(login) {
     if (!login || login === state.currentUser) return;
     peerDialog.dataset.login = login;
     $('#peerBio').textContent='';
+    $('#peerBio').parentElement.hidden=true;
     $('#peerName').textContent = 'Загрузка…';
     avatars.bind($('#peerAvatar'),'','','view');
     $('#peerLogin').textContent = '—';
@@ -29,6 +30,7 @@ function openPeer(login) {
         }
         $('#peerName').textContent = data.name;
         $('#peerBio').textContent=data.bio || '';
+        $('#peerBio').parentElement.hidden=!data.bio?.trim();
         avatars.bind($('#peerAvatar'),data.username,data.name || data.username,'view');
         $('#peerLogin').textContent = '@' + data.username;
         $('#peerLogin').disabled = false;
@@ -68,6 +70,7 @@ startPeer.onclick = () => {
     const login = peerDialog.dataset.login;
     const chat = existingPeerChat(login);
     if (chat) {
+        $('#groupDialog').close();
         peerDialog.close();
         closeCreateChat();
         selectChat(chat.id);

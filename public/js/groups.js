@@ -21,16 +21,19 @@ const groupUI = (() => {
         el.onclick = click;
         return el;
     }
+    function menuItem(symbol, label, click, danger=false) {
+        const item = button(label,click,danger ? 'window-row danger' : 'window-row');
+        item.insertAdjacentHTML('afterbegin',icon(symbol));
+        if (!danger) item.insertAdjacentHTML('beforeend',icon('chevron-right'));
+        return item;
+    }
     function screen(chat, heading, back) {
         editingDetails = false;
         active = chat?.id;
-        const header = node('header');
         const h = node('h2',heading);
         h.id = 'groupHeading';
-        if (back) header.append(button('←',back,'compact'));
-        header.append(h,button('×',close,'compact'));
-        header.lastChild.setAttribute('aria-label','Закрыть');
-        if (back) header.firstChild.setAttribute('aria-label','Назад');
+        const header = windowHeader(h,close,back);
+        dialog.oncancel = back ? e => { e.preventDefault(); back(); } : null;
         notice = node('div','','warning');
         notice.setAttribute('role','alert');
         dialog.replaceChildren(header,notice);
@@ -107,30 +110,64 @@ const groupUI = (() => {
     function picker(chat, selected=new Set(), draft={}) {
         screen(chat,chat ? 'Добавить участников' : 'Новая группа',chat && (() => open(chat)));
         const base = chat?.group.members.length || 1;
-        const counter = node('p');
+        const counter = node('p',null,'group-count');
+        counter.setAttribute('aria-live','polite');
         const chips = node('div',null,'chips');
-        dialog.append(counter,chips);
-        const search = field('Поиск по имени или логину');
-        const list = node('div',null,'roster');
+        const search = field('Поиск по имени или логину',draft.query);
+        search.className = 'create-chat-search';
+        const list = node('div',null,'roster picker-list');
         const next = button(chat ? 'Добавить' : 'Далее',() => {
             if (chat) submit(chat,'add',{users:[...selected]});
-            else details(null,selected,draft);
+            else details(null,selected,{...draft,query:search.value});
         },'primary');
-        dialog.append(list,next);
+        dialog.append(counter,chips,list,next);
         let results = [], timer, serial = 0;
-        function draw() {
+        const controls = new Map();
+        function updateSelection() {
             counter.textContent = `Участников: ${base + selected.size} из 200`;
             next.disabled = !!chat && !selected.size;
             chips.replaceChildren();
-            for (const login of selected) chips.append(button(`@${login} ×`,() => { selected.delete(login); draw(); }));
+            if (!selected.size) chips.textContent = 'Выберите участников из списка';
+            for (const login of selected) {
+                const chip = button('@'+login,() => {
+                    selected.delete(login);
+                    updateSelection();
+                    (controls.get(login) || search).focus();
+                });
+                chip.setAttribute('aria-label',`Снять выбор @${login}`);
+                chip.insertAdjacentHTML('beforeend',icon('close'));
+                chips.append(chip);
+            }
+            for (const [login,control] of controls) {
+                const checked = selected.has(login);
+                control.disabled = !checked && base + selected.size >= 200;
+                control.classList.toggle('added',checked);
+                control.setAttribute('aria-pressed',String(checked));
+                control.innerHTML = checked ? icon('check')+' Выбран' : icon('plus')+' Добавить';
+                control.setAttribute('aria-label',checked ? `Снять выбор @${login}` : `Добавить @${login}`);
+            }
+        }
+        function draw() {
             list.replaceChildren();
+            controls.clear();
             for (const row of results) {
-                if (selected.has(row.username)) continue;
-                const item = button(`＋ ${row.display_name}  @${row.username}`,() => { selected.add(row.username); draw(); });
-                item.disabled = base + selected.size >= 200;
-                item.prepend(portrait(row.username,row.display_name));
+                const {username:login,display_name:name} = row;
+                const item = node('div',null,'create-chat-user-item');
+                const pic = portrait(login,name);
+                pic.classList.add('user-avatar');
+                const info = node('div',null,'user-info');
+                info.append(node('div',name,'user-name'),node('div','@'+login,'user-login'));
+                const add = button('',e => {
+                    if (e.detail > 1) return;
+                    if (selected.has(login)) selected.delete(login);
+                    else selected.add(login);
+                    updateSelection();
+                },'user-add-btn');
+                controls.set(login,add);
+                item.append(pic,info,add);
                 list.append(item);
             }
+            updateSelection();
             if (!list.childElementCount) list.append(node('p','Нет других пользователей'));
         }
         function query() {
@@ -140,14 +177,19 @@ const groupUI = (() => {
                 if (!search.isConnected || !dialog.open) return;
                 socket.timeout(6000).emit('group_search',{name:chat?.name,query:search.value},(err,rows) => {
                     if (seq !== serial || !search.isConnected) return;
-                    if (err || !rows) { list.textContent = 'Не удалось загрузить список'; return; }
+                    if (err || !rows) {
+                        controls.clear();
+                        list.textContent = 'Не удалось загрузить список';
+                        return;
+                    }
                     results = rows;
                     draw();
                 });
             },180);
         }
         search.oninput = query;
-        draw();
+        updateSelection();
+        list.textContent = 'Загрузка…';
         query();
         search.focus();
     }
@@ -193,66 +235,116 @@ const groupUI = (() => {
         avatar(pic,chat,policy.can(me(chat),'edit') ? 'edit' : 'view');
         const {members,description} = chat.group;
         const actor = me(chat);
-        dialog.append(pic,node('h3',chat.display_name));
-        if (description) dialog.append(node('p',description));
-        if (policy.can(actor,'edit')) dialog.append(button('Изменить информацию',() => details(chat)));
-        if (policy.can(actor,'add') && members.length < 200) dialog.append(button('＋ Добавить участников',() => picker(chat),'primary'));
-        dialog.append(node('p',`Участников: ${members.length} из 200`));
-        const search = field('Поиск участников');
+        dialog.append(pic,node('h3',chat.display_name,'profile-name'),
+            node('p',`Участников: ${members.length} из 200`,'group-count'));
+        if (description) {
+            const card = node('div',null,'profile-field group-description');
+            card.append(node('span','Описание','label'),node('span',description,'value'));
+            dialog.append(card);
+        }
+        if (policy.can(actor,'edit')) dialog.append(menuItem('settings','Настройки группы',() => details(chat)));
+        dialog.append(menuItem('users','Участники',() => roster(chat)));
+        if (policy.can(actor,'add') && members.length < 200)
+            dialog.append(menuItem('person-add','Добавить участников',() => picker(chat)));
+        dialog.append(menuItem('info','События группы',() => events(chat)));
+        if (actor.role === 'owner') {
+            dialog.append(menuItem('trash','Удалить группу',() => {
+                information.confirm(`Удалить «${chat.display_name}»?`,()=>submit(chat,'delete',{confirm:true}),
+                    'Вся история будет удалена для всех участников.');
+            },true));
+        } else dialog.append(menuItem('logout','Покинуть группу',() => {
+            information.confirm('Покинуть группу?',()=>submit(chat,'leave'),'Доступ к истории будет закрыт.','Покинуть');
+        },true));
+    }
+    function events(chat) {
+        screen(chat,'События группы',() => open(chat));
+        const list = node('div',null,'event-list');
+        const note = node('p');
+        note.setAttribute('role','status');
+        let before;
+        const more = button('Показать более ранние события',load);
+        dialog.append(list,note,more);
+        function load() {
+            more.disabled = true;
+            note.textContent = 'Загрузка…';
+            socket.timeout(8000).emit('history',{name:chat.name,before},(err,page) => {
+                if (!list.isConnected || !dialog.open) return;
+                more.disabled = false;
+                if (err || !page) {
+                    note.textContent = 'Не удалось загрузить события.';
+                    more.textContent = 'Повторить';
+                    return;
+                }
+                const entries = page.messages.filter(m => m.system).reverse();
+                for (const entry of entries) {
+                    const row = node('div',null,'profile-field');
+                    row.append(node('time',new Date(entry.ts).toLocaleString('ru-RU'),'label'),
+                        node('span',entry.text.replace(/@deleted-\d+/g,'Удалённый аккаунт'),'value'));
+                    list.append(row);
+                }
+                before = page.messages[0]?.id;
+                note.textContent = entries.length ? '' : 'В этой части переписки нет событий.';
+                more.hidden = !page.older || !before;
+                more.textContent = 'Проверить предыдущие сообщения';
+            });
+        }
+        load();
+    }
+    function roster(chat,query='',offset=0) {
+        screen(chat,'Участники',() => open(chat));
+        const {members} = chat.group;
+        const search = field('Поиск участников',query);
         const list = node('div',null,'roster');
         dialog.append(list);
         search.oninput = () => {
             list.replaceChildren();
             for (const m of members) {
                 if (!`${m.name} @${m.login} ${policy.title(m)}`.toLowerCase().includes(search.value.trim().toLowerCase())) continue;
-                const row = button('',() => memberPage(chat,m),'member');
+                const row = button('',() => memberPage(chat,m,{query:search.value,offset:list.scrollTop}),'member');
                 row.append(portrait(m.login,m.name));
-                identity(row,m);
-                row.append(node('small','@'+m.login));
+                const info = node('span',null,'member-info');
+                identity(info,m);
+                info.append(node('small','@'+m.login));
+                row.append(info);
+                row.insertAdjacentHTML('beforeend',icon('chevron-right'));
                 list.append(row);
             }
             if (!list.childElementCount) list.append(node('p','Участники не найдены'));
         };
         search.oninput();
-        if (actor.role === 'owner') {
-            dialog.append(button('Удалить группу',() => {
-                information.confirm(`Удалить «${chat.display_name}»?`,()=>submit(chat,'delete',{confirm:true}),
-                    'Вся история будет удалена для всех участников.');
-            },'danger'));
-        } else dialog.append(button('Покинуть группу',() => {
-            information.confirm('Покинуть группу?',()=>submit(chat,'leave'),'Доступ к истории будет закрыт.','Покинуть');
-        },'danger'));
+        list.scrollTop = offset;
     }
-    function memberPage(chat,m) {
-        screen(chat,'Участник',() => open(chat));
+    function memberPage(chat,m,origin) {
+        screen(chat,'Участник',() => origin ? roster(chat,origin.query,origin.offset) : open(chat));
         const head = node('div',null,'member');
         head.append(portrait(m.login,m.name));
         identity(head,m);
         dialog.append(head,node('p',`@${m.login} · ${policy.roles[m.role]}`));
         const actor = me(chat);
         const target = m.login;
-        if (actor !== m) dialog.append(button('Открыть профиль',() => { close(); openPeer(target); }));
+        if (actor !== m) dialog.append(menuItem('user','Открыть профиль',() => openPeer(target)));
         const action = (key,text,handler) => {
             if (!policy.can(actor,key,m)) return;
-            dialog.append(button(text,handler || (() => {
+            const symbols = {title:'edit',rights:'shield',promote:'star',demote:'shield',transfer:'users',kick:'logout'};
+            dialog.append(menuItem(symbols[key],text,handler || (() => {
                 information.confirm(`${text} — @${target}?`,()=>submit(chat,key,{target}),'','Подтвердить');
-            }),handler ? '' : 'danger'));
+            }),!handler));
         };
         action('title','Изменить звание',() => {
-            screen(chat,'Звание',() => memberPage(chat,m));
+            screen(chat,'Звание',() => memberPage(chat,m,origin));
             dialog.append(node('p','До 24 символов. Оставьте поле пустым, чтобы убрать звание.'));
             const title = field('Звание',policy.title(m));
             dialog.append(button('Сохранить',() => submit(chat,'title',{target,title:title.value}),'primary'),
                 button('Вернуть стандартное',() => submit(chat,'title',{target,title:null})));
         });
-        action('rights','Настроить права',() => permissions(chat,m,false));
-        action('promote','Назначить администратором',() => permissions(chat,m,true));
+        action('rights','Настроить права',() => permissions(chat,m,false,origin));
+        action('promote','Назначить администратором',() => permissions(chat,m,true,origin));
         action('demote','Снять с должности администратора');
         action('transfer','Передать владение группой');
         action('kick','Исключить из группы');
     }
-    function permissions(chat,m,promoting) {
-        screen(chat,promoting ? 'Назначить администратором' : 'Настроить права',() => memberPage(chat,m));
+    function permissions(chat,m,promoting,origin) {
+        screen(chat,promoting ? 'Назначить администратором' : 'Настроить права',() => memberPage(chat,m,origin));
         dialog.append(node('p',`${m.name} · @${m.login}`));
         const actor = me(chat);
         const admin = promoting || m.role === 'admin';
