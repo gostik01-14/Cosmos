@@ -24,7 +24,8 @@ document.addEventListener('keydown', function(e) {
 });
 
 dom.addChatBtn.addEventListener('click', () => {
-    showToast('Добавить группу чатов — в разработке', 'info');
+    openSettings();
+    folderUI.create();
 });
 
 // ------------------------------------------------------------

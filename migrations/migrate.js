@@ -29,14 +29,13 @@ function importRows(store, [accounts, history, links]) {
         assert(ids.has(owner) && !members.has(owner),'Неизвестная или повторная запись участника');
         const chats = new Map();
         members.set(owner,chats);
-        for (const tag of array(row.tags)) store.addTag(ids.get(owner),tag);
+        for (const tag of array(row.tags)) if (tag !== 'Все чаты') store.addTag(ids.get(owner),tag);
         for (const c of array(row.chats)) {
             const key = canonical(c.name);
             assert(!chats.has(key),'Дубликат чата');
             chats.set(key,c);
         }
     }
-    for (const [name,id] of ids) if (!store.getTags(name).length) store.addTag(id,store.DEFAULT_TAG);
     let chats = 0, messages = 0;
     for (const row of history.prepare('SELECT * FROM chats ORDER BY id').iterate()) {
         const name = canonical(row.name);
@@ -47,9 +46,9 @@ function importRows(store, [accounts, history, links]) {
         for (const owner of peers) {
             const c = members.get(owner)?.get(name);
             assert(c,`Отсутствует участник чата ${row.id}`);
-            const tags = c.tag ?? c.tags ?? [store.DEFAULT_TAG];
+            const tags = c.tag ?? c.tags ?? [];
             assert(Array.isArray(tags),'Ошибочный список тегов');
-            store.addMember(row.id,ids.get(owner),c.display_name || peers.find(p=>p!==owner),tags);
+            store.addMember(row.id,ids.get(owner),c.display_name || peers.find(p=>p!==owner),tags.filter(t=>t!=='Все чаты'));
             members.get(owner).delete(name);
         }
         const refs = new Map();

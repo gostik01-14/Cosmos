@@ -14,8 +14,9 @@ const state = {
     drafts: new Map(),
     currentUser: null,
     profile: null,
-    currentGroup: 'Все',
-    tags: [],
+    currentFolder: 'all',
+    folders: [],
+    folderRevision: -1,
     searchQuery: '',
     online: new Set(),        // логины собеседников, которые сейчас в сети
     replyTo: null,            // { id, author, text } - сообщение, на которое отвечаем

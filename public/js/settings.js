@@ -70,6 +70,7 @@ function renderSettingsAccount() {
 }
 
 function showSettingsThemes(show) {
+    $('#folderPanel').hidden = true;
     $('#settingsTitle').textContent = show ? 'Кастомизация интерфейса' : 'Настройки';
     $('#settingsBack').hidden = !show;
     $('#settingsHome').hidden = show;
@@ -85,7 +86,10 @@ function openSettings() {
 }
 
 $('#settingsCustomize').onclick = () => showSettingsThemes(true);
-$('#settingsBack').onclick = () => showSettingsThemes(false);
+$('#settingsBack').onclick = () => {
+    if (!$('#folderPanel').hidden) return folderUI.back();
+    showSettingsThemes(false);
+};
 $('#settingsClose').onclick = () => settingsDialog.close();
 $('#settingsProfile').onclick = () => {
     settingsDialog.close();
@@ -96,9 +100,9 @@ settingsDialog.addEventListener('keydown', e => {
     if (e.key === 'Escape') e.stopPropagation();
 });
 settingsDialog.addEventListener('cancel', e => {
-    if ($('#settingsThemes').hidden) return;
+    if (!$('#settingsHome').hidden) return;
     e.preventDefault();
-    showSettingsThemes(false);
+    $('#settingsBack').click();
 });
 settingsDialog.addEventListener('click', e => {
     if (e.target !== settingsDialog) return;

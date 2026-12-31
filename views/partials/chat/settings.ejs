@@ -14,12 +14,21 @@
             Мой профиль
             <svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg>
         </button>
+        <button id="settingsFolders">
+            <svg class="i" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 7V5a1 1 0 0 1 1-1h5l3 3h8a1 1 0 0 1 1 1v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Zm0 3h18"/></svg>
+            Папки с чатами
+            <svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+        </button>
         <button id="settingsCustomize">
             <svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>
             Кастомизация интерфейса
             <svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg>
         </button>
         <button id="deleteAccount"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg>Удалить аккаунт</button>
+    </section>
+    <section id="folderPanel" hidden>
+        <div id="folderBody"></div>
+        <p id="folderError" role="alert"></p>
     </section>
     <section id="settingsThemes" hidden>
         <h3>Темы оформления</h3>

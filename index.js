@@ -225,7 +225,7 @@ function loadChats(socket,me) {
     for (const chat of chats) socket.join(`chat:${chat.name}`);
     const online=chats.map(c=>otherOf(c.name,me)).filter(p=>p && isOnline(p));
     socket.emit('loadData',{chats,username:me,online});
-    socket.emit('loadTags',{tags:db.getTags(me)});
+    socket.emit('folders',db.folders(socket.request.session.user.id));
 }
 
 function refreshContacts(user) {
@@ -290,6 +290,17 @@ io.on('connection', (socket) => {
     // Личная комната пользователя и комната сессии (для принудительного отключения при выходе)
     socket.join([`user:${me}`, `session:${socket.request.sessionID}`]);
     socket.emit('theme_changed', db.getTheme(sessUser.id));
+    socket.on('folder_action', guarded(socket, allow, (user,input,ack)=>{
+        if (typeof ack !== 'function') return;
+        try {
+            const data=db.changeFolder(sessUser.id,input);
+            io.to(`user:${user}`).emit('folders',data);
+            ack({});
+        } catch (err) {
+            if (!err.expose) console.error('folder_action:',err);
+            ack({error:err.expose ? err.message : 'Не удалось сохранить папки'});
+        }
+    }));
     socket.on('set_theme', guarded(socket, allow, (user, theme, ack) => {
         if (typeof ack !== 'function') return;
         if (!db.setTheme(sessUser.id, theme)) return ack(false);
@@ -333,7 +344,7 @@ io.on('connection', (socket) => {
                     io.in(result.group.members.map(m => `user:${m.login}`)).socketsJoin(room);
                 }
                 for (const s of localSockets(room)) s.emit('group_update',{
-                    ...result,preview:db.preview(id,s.request.session.user.id),tags:[db.DEFAULT_TAG]
+                    ...result,preview:db.preview(id,s.request.session.user.id)
                 });
             }
             ack({id,name});
@@ -472,7 +483,6 @@ io.on('connection', (socket) => {
                     id: chat.id,
                     name: chat.name,
                     messages: [],
-                    tags: [db.DEFAULT_TAG],
                 };
                 io.to(`user:${user}`).emit('chat_created', {
                     ...base,

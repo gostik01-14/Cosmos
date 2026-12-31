@@ -35,7 +35,7 @@ function addUsers(store, group, users) {
         check(!existing?.active,'Пользователь уже в группе');
         if (existing) {
             store.db.prepare('UPDATE chat_members SET active=1 WHERE chat_id=? AND user_id=?').run(group.id,user.id);
-        } else store.addMember(group.id,user.id,'',[store.DEFAULT_TAG]);
+        } else store.addMember(group.id,user.id,'');
     }
 }
 
@@ -51,7 +51,7 @@ function groupAction(login, input) {
                 .run(name,field(input.label,60,true),field(input.description ?? '',500),Date.now()).lastInsertRowid;
             const user = this.getUserInfo(login);
             check(user?.is_active);
-            this.addMember(id,user.id,'',[this.DEFAULT_TAG]);
+            this.addMember(id,user.id,'');
             db.prepare("UPDATE chat_members SET role='owner' WHERE chat_id=?").run(id);
         }
         const group = this.groupInfo(name);

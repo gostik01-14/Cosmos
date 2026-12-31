@@ -14,13 +14,13 @@ function fixture(t) {
 
 test('registration, public fields, duplicate chats and rollback', t => {
     const store = fixture(t);
-    assert.deepEqual(store.getTags('alice'),['Все чаты']);
+    assert.deepEqual(store.getTags('alice'),[]);
     assert.deepEqual(Object.keys(store.publicProfile('BOB')).sort(),['bio','created','name','username']);
     assert.equal(store.findUserByLoginOrEmail('ALICE@example.test').username,'alice');
     assert.equal(store.createChat('bob','alice'),null);
     assert.throws(() => store.createChat('alice','unknown'));
     assert.equal(store.db.prepare('SELECT count(*) n FROM chats').get().n,1);
-    store.addTag = () => { throw new Error('simulated failure'); };
+    store.db.exec(`CREATE TRIGGER fail AFTER INSERT ON users BEGIN SELECT RAISE(ABORT,'simulated failure'); END`);
     assert.throws(() => store.registerUser({username:'dave',displayName:'Dave',email:'dave',passwordHash:'test'}));
     assert.equal(store.getUserInfo('dave'),undefined);
 });

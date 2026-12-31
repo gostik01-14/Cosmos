@@ -50,5 +50,4 @@ document.querySelectorAll('.modal-menu-item').forEach(item => {
 // 15. ИНИЦИАЛИЗАЦИЯ
 // ------------------------------------------------------------
 console.log('Cosmos Messenger запущен');
-renderGroups();
 socket.connect();

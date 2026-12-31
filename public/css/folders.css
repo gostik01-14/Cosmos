@@ -1,0 +1,111 @@
+#groupsContainer { width:100%; }
+.groups-panel .group-label { max-width:100%; padding:0 4px; overflow-wrap:anywhere; }
+.folder-icon {
+    display:block;
+    width:24px;
+    height:24px;
+    flex:none;
+    background:currentColor;
+    mask: center / contain no-repeat;
+}
+#folderPanel {
+    --selected:color-mix(in srgb,var(--accent) 16%,var(--window-card));
+    & button:focus-visible, & input:focus-visible, & [tabindex]:focus-visible {
+        outline:2px solid var(--focus);
+        outline-offset:2px;
+    }
+}
+#folderBody[inert] { opacity:.65; }
+#folderPanel .folder-help, .folder-info small {
+    color:var(--window-muted);
+    font-size:14px;
+    line-height:1.45;
+}
+#folderPanel .folder-help { margin:16px 4px; }
+.folder-row, .folder-chat {
+    display:flex;
+    align-items:center;
+    margin-top:10px;
+    border-radius:18px;
+    background:var(--window-card);
+    min-height:64px;
+    padding-right:14px;
+}
+.folder-row:hover, .folder-chat:hover, .folder-chat:has(:checked) { background:var(--selected); }
+.folder-grip {
+    width:36px;
+    align-self:stretch;
+    display:grid;
+    place-items:center;
+    cursor:grab;
+    touch-action:none;
+    user-select:none;
+    flex:none;
+}
+.folder-grip::before {
+    content:"";
+    width:14px;
+    height:21px;
+    color:var(--window-muted);
+    background:radial-gradient(circle,currentColor 1.4px,transparent 1.7px) 0 0/7px 7px;
+}
+.folder-row.moving { opacity:.6; }
+.folder-row.drop-target { outline:2px solid var(--accent); }
+#settingsDialog #folderPanel .folder-open { flex:1; min-width:0; padding:10px 8px 10px 0; background:none; }
+.folder-info { flex:1; min-width:0; font-size:16px; }
+.folder-info small { display:block; margin-top:3px; font-size:13px; }
+#folderPanel .folder-icon { color:var(--accent); }
+#folderPanel .folder-arrow .i { width:17px; color:var(--window-muted); }
+#settingsDialog #folderPanel .folder-toggle {
+    flex:none;
+    width:42px;
+    height:26px;
+    padding:3px;
+    border-radius:20px;
+    background:color-mix(in srgb,var(--window-muted) 50%,transparent);
+    &::before { content:""; width:20px; height:20px; border-radius:50%; background:white; }
+    &[aria-checked=true] { background:var(--primary); justify-content:flex-end; }
+}
+#settingsDialog #folderPanel :is(.folder-add,.folder-save,.folder-remove) {
+    width:100%;
+    justify-content:center;
+    border-radius:18px;
+    min-height:50px;
+    font-weight:600;
+    background:var(--selected);
+    color:var(--accent);
+    &:hover { filter:brightness(1.12); }
+}
+#settingsDialog #folderPanel .folder-save { background:var(--primary); color:var(--on-primary); margin-top:20px; }
+#settingsDialog #folderPanel .folder-remove {
+    margin-top:12px;
+    color:var(--window-danger);
+    background:color-mix(in srgb,var(--window-danger) 9%,var(--window-card));
+}
+.folder-caption { display:block; margin:18px 0 8px; color:var(--window-muted); font-size:14px; font-weight:600; }
+#folderPanel .folder-input {
+    width:100%;
+    color:var(--text);
+    font:inherit;
+    font-size:16px;
+    padding:13px 15px;
+    border-radius:16px;
+    background:var(--window-card);
+    border:1px solid var(--panel-line);
+    &::placeholder { color:var(--window-muted); }
+}
+.folder-caption input { margin-top:8px; }
+.folder-icons { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:clamp(4px,1vw,8px); }
+#settingsDialog #folderPanel .folder-choice {
+    justify-content:center;
+    padding:0;
+    height:clamp(42px,10vw,56px);
+    background:var(--window-card);
+    &:hover, &[aria-pressed=true] { background:var(--selected); }
+    &[aria-pressed=true] { box-shadow:inset 0 0 0 2px var(--accent); }
+}
+.folder-chats { max-height:32dvh; overflow-y:auto; margin-top:8px; }
+.folder-chat { gap:12px; padding:9px 14px; cursor:pointer; margin-top:5px; }
+.folder-chat .avatar { width:40px; height:40px; flex:none; }
+.folder-chat input { width:20px; height:20px; accent-color:var(--primary); flex:none; }
+#folderError:not(:empty) { margin-top:14px; color:var(--window-danger); }

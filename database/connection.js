@@ -29,7 +29,7 @@ function open(file = process.env.COSMOS_DB || filename) {
     db.exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000');
     const version = db.prepare('PRAGMA user_version').get().user_version;
     try {
-        const latest = 5;
+        const latest = 6;
         if (version > latest || version < 0) throw new Error('Неизвестная версия базы данных');
         if (version && version < latest) {
             // Consistent snapshot including committed WAL pages, before any schema changes.
@@ -40,7 +40,8 @@ function open(file = process.env.COSMOS_DB || filename) {
             if (version < 2) db.exec(require('../migrations/groups'));
             if (version < 3) db.exec(require('../migrations/avatars'));
             if (version < 4) db.exec(require('../migrations/information'));
-            db.exec(require('../migrations/themes'));
+            if (version < 5) db.exec(require('../migrations/themes'));
+            db.exec(require('../migrations/folders'));
         });
     } catch (err) {
         db.close();

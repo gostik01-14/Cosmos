@@ -28,7 +28,7 @@ test('v3 snapshot is preserved, upgraded database can be opened repeatedly',t=>{
     old.close();
     for (let i=0;i<2;i++) {
         const db=new Database(file);
-        assert.equal(db.db.prepare('PRAGMA user_version').get().user_version,5);
+        assert.equal(db.db.prepare('PRAGMA user_version').get().user_version,6);
         assert.equal(db.publicProfile('alice').bio,'');
         db.close();
     }

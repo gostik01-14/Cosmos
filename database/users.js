@@ -1,4 +1,3 @@
-const DEFAULT_TAG = 'Все чаты';
 const normalize = s => String(s).trim().toLowerCase();
 
 function registerUser({ displayName, username, email, passwordHash }) {
@@ -7,7 +6,6 @@ function registerUser({ displayName, username, email, passwordHash }) {
             const { lastInsertRowid: userId } = this.db.prepare(
                 'INSERT INTO users(display_name,username,email,password_hash) VALUES (?,?,?,?)'
             ).run(displayName, normalize(username), normalize(email), passwordHash);
-            this.addTag(userId, DEFAULT_TAG);
             return { userId };
         });
     } catch (err) {
@@ -26,7 +24,7 @@ function getRecommendations({ exclude, query, limit }) {
 }
 
 module.exports = {
-    DEFAULT_TAG, registerUser, getRecommendations,
+    registerUser, getRecommendations,
     getTheme(id) {
         return this.db.prepare('SELECT theme FROM users WHERE id=?').get(id)?.theme ?? 'dark';
     },

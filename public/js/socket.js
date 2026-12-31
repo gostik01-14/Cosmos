@@ -2,20 +2,6 @@
 // 11. СОБЫТИЯ СОКЕТА
 // ------------------------------------------------------------
 
-// Загрузка тегов
-socket.on('loadTags', (data) => {
-    if (data && data.tags && Array.isArray(data.tags)) {
-        state.tags = data.tags;
-    } else if (data && Array.isArray(data)) {
-        // fallback: если сервер прислал просто массив
-        state.tags = data;
-    } else {
-        state.tags = [];
-    }
-    renderGroups();
-    renderChatList();
-});
-
 // Загрузка данных чатов
 socket.on('loadData', (data) => {
 
@@ -39,7 +25,6 @@ socket.on('loadData', (data) => {
         display_name: item.display_name || 'Чат',
         preview: item.messages.at(-1),
         messages: [],
-        tags: item.tags || [],
     }));
     for (const chatId of state.drafts.keys()) {
         if (!getChat(chatId)) state.drafts.delete(chatId);
@@ -56,16 +41,6 @@ socket.on('loadData', (data) => {
         radio.id = `chat-${chat.id}`;
         dom.chatRadiosContainer.appendChild(radio);
     });
-
-    // Если теги ещё не пришли, извлекаем из чатов
-    if (state.tags.length === 0) {
-        const set = new Set();
-        state.chats.forEach(c => {
-            if (c.tags) c.tags.forEach(t => set.add(t));
-        });
-        state.tags = Array.from(set);
-        renderGroups();
-    }
 
     if (state.currentChatId != null && !getChat(state.currentChatId)) {
         clearUnavailableChat();
@@ -142,7 +117,6 @@ socket.on('chat_created', (newChat) => {
         name: newChat.name || '',
         display_name: newChat.display_name || 'Новый чат',
         messages: [],
-        tags: newChat.tags || [],
     };
 
     state.chats.push(chatObj);
@@ -159,14 +133,9 @@ socket.on('chat_created', (newChat) => {
     radio.id = `chat-${chatObj.id}`;
     dom.chatRadiosContainer.appendChild(radio);
 
-    // Обновляем теги
-    const set = new Set(state.tags);
-    if (chatObj.tags) chatObj.tags.forEach(t => set.add(t));
-    state.tags = Array.from(set);
-    renderGroups();
-
     renderChatList();
     if (newChat.initiator === socket.id) {
+        selectFolder('all');
         if (peerDialog.open && peerDialog.dataset.login === peer) {
             $('#groupDialog').close();
             peerDialog.close();
@@ -203,13 +172,6 @@ socket.on('chat_deleted', (chatId) => {
 
     if (state.currentChatId === chatId) clearUnavailableChat();
 
-    // Пересобираем теги
-    const set = new Set();
-    state.chats.forEach(c => {
-        if (c.tags) c.tags.forEach(t => set.add(t));
-    });
-    state.tags = Array.from(set);
-    renderGroups();
     renderChatList();
     showToast('Чат убран из списка', 'trash');
 });

@@ -139,14 +139,16 @@ test('v1 upgrade creates a readable backup and preserves private chats and tags'
     old.exec(`INSERT INTO users(display_name,username,email,password_hash) VALUES ('A','alice','a','pw'),('B','bob','b','pw');
         INSERT INTO chats VALUES (1,'alice&bob');
         INSERT INTO chat_members VALUES (1,1,'bob'),(1,2,'alice');
-        INSERT INTO tags VALUES (1,1,'friends');
-        INSERT INTO chat_tags VALUES (1,1,1);
+        INSERT INTO tags VALUES (1,1,'friends'),(2,1,'Все чаты');
+        INSERT INTO chat_tags VALUES (1,1,1),(1,1,2);
         INSERT INTO messages(chat_id,sender_id,content) VALUES (1,1,'saved')`);
     old.close();
     const db = new Database(file);
     try {
         const [chat] = db.getChatsForUser('alice');
         assert.deepEqual(chat.tags,['friends']);
+        assert.deepEqual(db.folders(1).list.map(f=>f.name),['Все чаты','Группы','friends']);
+        assert.deepEqual(db.folders(1).list[2].chats,[1]);
         assert.equal(chat.messages[0].text,'saved');
         assert.equal(chat.group,null);
         const backup = new DatabaseSync(path.join(dir,fs.readdirSync(dir).find(f => f.endsWith('.bak'))),{readOnly:true});

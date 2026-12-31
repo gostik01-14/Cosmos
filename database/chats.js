@@ -19,13 +19,13 @@ function createChat(a,b) {
         for (const [login,peer] of [[a,b],[b,a]]) {
             const user = this.getUserInfo(login);
             if (!user?.is_active) throw new Error('Пользователь недоступен');
-            this.addMember(id,user.id,this.getUserInfo(peer)?.display_name || peer,[this.DEFAULT_TAG]);
+            this.addMember(id,user.id,this.getUserInfo(peer)?.display_name || peer);
         }
         return { id, name };
     });
 }
 
-function addMember(chat,user,label,tags) {
+function addMember(chat,user,label,tags=[]) {
     this.db.prepare('INSERT INTO chat_members(chat_id,user_id,display_name) VALUES (?,?,?)').run(chat,user,label);
     for (const name of new Set(tags)) {
         const id = this.addTag(user,name);

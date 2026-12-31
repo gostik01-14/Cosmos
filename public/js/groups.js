@@ -66,7 +66,7 @@ const groupUI = (() => {
             if (err || !result || result.error) return error(result?.error || 'Нет подтверждения. Проверьте состояние группы.');
             if (action === 'create') {
                 close();
-                setGroup('Все');
+                selectFolder('all');
                 selectChat(result.id);
                 if (photo) avatars.upload(result.name,photo).catch(() =>
                     showToast('Группа создана. Загрузите фото повторно в настройках группы.','error'));
@@ -383,7 +383,7 @@ const groupUI = (() => {
     socket.on('group_update',data => {
         let chat = getChat(data.id);
         if (!chat) {
-            chat = {id:data.id,name:data.name,tags:data.tags,messages:[]};
+            chat = {id:data.id,name:data.name,messages:[]};
             state.chats.unshift(chat);
             const radio = node('input');
             radio.type = 'radio';

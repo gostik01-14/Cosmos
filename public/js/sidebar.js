@@ -1,54 +1,39 @@
-function renderGroups() {
+function folderIcon(name) {
+    const image=document.createElement('span');
+    image.className='folder-icon';
+    image.style.maskImage=`url("/images/folders/${name}.svg")`;
+    image.setAttribute('aria-hidden','true');
+    return image;
+}
+
+function renderFolders() {
     const container = dom.groupsContainer;
-    container.innerHTML = '';
-
-    // "Все"
-    const all = createGroupItem('Все', 'Все', state.currentGroup === 'Все');
-    container.appendChild(all);
-    container.appendChild(createGroupItem('Группы', 'groups-only', state.currentGroup === 'groups-only'));
-
-    if (state.tags.length === 0) {
-        const div = document.createElement('div');
-        div.className = 'groups-divider';
-        container.appendChild(div);
-        const empty = document.createElement('div');
-        empty.className = 'group-item';
-        empty.style.opacity = '0.5';
-        empty.innerHTML = `<span class="group-label">Нет тегов</span>`;
-        container.appendChild(empty);
-        return;
+    container.replaceChildren();
+    for (const f of state.folders) {
+        if (f.hidden) continue;
+        const button=document.createElement('button');
+        button.className='group-item';
+        button.title=f.name;
+        const image=document.createElement('span');
+        image.className='group-icon';
+        image.append(folderIcon(f.icon));
+        const label=document.createElement('span');
+        label.className='group-label';
+        label.textContent=f.name;
+        button.append(image,label);
+        button.onclick=()=>selectFolder(state.currentFolder===f.id ? 'all' : f.id);
+        button.folderId=f.id;
+        container.append(button);
     }
-
-    const divider = document.createElement('div');
-    divider.className = 'groups-divider';
-    container.appendChild(divider);
-
-    [...state.tags].sort().forEach(tag => {
-        const item = createGroupItem(tag, tag, state.currentGroup === tag);
-        container.appendChild(item);
-    });
+    selectFolder(state.folders.some(f=>!f.hidden && f.id===state.currentFolder) ? state.currentFolder : 'all');
 }
 
-function createGroupItem(label, value, active) {
-    const div = document.createElement('div');
-    div.className = 'group-item' + (active ? ' active' : '');
-    div.dataset.group = value;
-    div.innerHTML = `
-        <div class="group-icon">
-            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
-        </div>
-        <span class="group-label">${escapeHtml(label)}</span>
-    `;
-    div.addEventListener('click', () => setGroup(value));
-    return div;
-}
-
-// ------------------------------------------------------------
-// 6. УСТАНОВКА ГРУППЫ
-// ------------------------------------------------------------
-function setGroup(groupName) {
-    state.currentGroup = groupName;
-    renderGroups();
+function selectFolder(id) {
+    state.currentFolder=id;
+    for (const button of dom.groupsContainer.children) {
+        button.classList.toggle('active',button.folderId===id);
+        button.setAttribute('aria-pressed',String(button.folderId===id));
+    }
     renderChatList();
 }
 
@@ -62,14 +47,11 @@ function renderChatList() {
 
     let count = 0;
 
+    const folder=state.folders.find(f=>f.id===state.currentFolder);
+    const selected=folder?.chats && new Set(folder.chats);
     state.chats.forEach(chat => {
-        // Фильтр по группе
-        if (state.currentGroup === 'groups-only') {
-            if (!chat.group) return;
-        } else if (state.currentGroup !== 'Все') {
-            const hasTag = chat.tags && Array.isArray(chat.tags) && chat.tags.includes(state.currentGroup);
-            if (!hasTag) return;
-        }
+        if (folder?.id==='groups' && !chat.group) return;
+        if (selected && !selected.has(chat.id)) return;
 
         // Поиск по имени
         const name = (chat.display_name || '').toLowerCase();
